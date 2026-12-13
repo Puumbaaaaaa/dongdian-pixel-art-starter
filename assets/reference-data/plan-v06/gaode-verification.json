@@ -1,0 +1,70 @@
+{
+  "revision": "0.6",
+  "observedDate": "2026-10-28",
+  "provider": "高德地图网页卫星视图",
+  "method": "本轮真实浏览器搜索、可见影像人工对照与网页测距工具",
+  "geometryAuthority": "用户指定的2048×1455原始校园平面图；高德用于验证和记录差异",
+  "geographicRegistration": null,
+  "observations": [
+    {
+      "id": "overview",
+      "status": "visual-correspondence",
+      "query": "东北电力大学",
+      "evidence": "evidence/gaode-campus-overview.png",
+      "observed": "西侧生活区、中间西校区、东侧东校区与原图的总体对应可识别；高德搜索结果包含西门、南门与东区北门。",
+      "notVerified": "全校边界逐点位置、所有大门门柱、围栏细线、单株树木"
+    },
+    {
+      "id": "teach2",
+      "status": "visual-correspondence",
+      "query": "东北电力大学 第二教学楼",
+      "poiId": "B0FFGZFC1I",
+      "url": "https://www.amap.com/ssr/search/poi_detail?id=B0FFGZFC1I&city=220200",
+      "evidence": "evidence/gaode-teach2-satellite.png",
+      "observed": "高德结果标题为东北电力大学第二教学楼；影像可见双内院、中央连接部分和南侧广场。",
+      "notVerified": "屋顶外挑与地面墙线的差别、全部台阶和出入口"
+    },
+    {
+      "id": "plaza",
+      "status": "visual-correspondence",
+      "evidence": "evidence/gaode-teach2-satellite.png",
+      "observed": "第二教学楼南侧为大块铺装广场，带树池；广场南缘接东西向道路。",
+      "notVerified": "树池精确尺寸、实际铺装纹理、树木数量及树种"
+    },
+    {
+      "id": "parking",
+      "status": "visual-correspondence",
+      "evidence": "evidence/gaode-teach2-satellite.png",
+      "observed": "建筑东侧可见停车区，与原图P2相对应。",
+      "notVerified": "停车位总数、现场车行出入口与最新标线"
+    },
+    {
+      "id": "road",
+      "status": "visual-correspondence",
+      "evidence": "evidence/gaode-stone-satellite.png",
+      "observed": "第二教学楼前广场与石头楼主楼之间有东西向道路；石头楼群东侧有南北向连接道路。",
+      "notVerified": "树冠遮挡处路缘、道路精确净宽与步行/机动车通行限制"
+    },
+    {
+      "id": "stone",
+      "status": "visual-correspondence",
+      "query": "东北电力大学石头楼",
+      "evidence": "evidence/gaode-stone-satellite.png",
+      "observed": "T形主楼的侧翼属于连体主楼；中心方场南侧两旁另有两座独立楼，不能把连体主楼侧翼替代成这两栋楼。",
+      "notVerified": "两座独立楼正式名称对应、屋顶与地面轮廓偏移、各门口位置"
+    }
+  ],
+  "measurements": [
+    {
+      "id": "plaza-visible-south-edge",
+      "status": "manual-click-reference-only",
+      "displayedMetres": 117,
+      "screenEndpoints": [[683,631],[1044,498]],
+      "screenshotSize": [1362,871],
+      "evidence": "evidence/gaode-plaza-measure-117m.png",
+      "description": "在广场临路一侧选取两个可见端点，高德测距工具显示共117米。",
+      "limits": "人工点击端点间长度；不是广场精确总宽，不能自动外推为全校米制比例。"
+    }
+  ],
+  "pending": ["独立检查点上的米制误差", "围栏与门洞", "各栋正式名称及最新用途", "被树冠遮挡的路缘", "全校初描逐栋验收"]
+}

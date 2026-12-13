@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云上东电 · 原版斜 15° 全校纯矢量直边地图框架（Canvas 2D）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #141821; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    #game-canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+    .hud-top {
+      position: fixed;
+      top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; gap: 10px; flex-wrap: wrap;
+    }
+    .hud-box {
+      pointer-events: auto;
+      background: rgba(20, 25, 36, 0.86);
+      border: 1px solid rgba(224, 214, 192, 0.28);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #f3efe4;
+      font-size: 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .hud-title { font-weight: 700; color: #e8c374; font-size: 13px; }
+    .hud-sub { color: #b5bccb; font-size: 11.5px; margin-top: 2px; }
+    .hud-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sep { width: 1px; height: 18px; background: rgba(224, 214, 192, 0.24); margin: 0 2px; }
+    .pill-btn {
+      background: rgba(34, 41, 58, 0.92);
+      border: 1px solid rgba(224, 214, 192, 0.28);
+      color: #ece8dc;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .pill-btn:hover { border-color: #e8c374; color: #fff; }
+    .pill-btn.active { background: #e8c374; color: #191612; border-color: #e8c374; font-weight: 600; }
+    .hud-bottom {
+      position: fixed;
+      left: 12px; right: 12px; bottom: 12px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; gap: 10px;
+    }
+    #hud-jumps { display: flex; flex-wrap: wrap; gap: 6px; max-width: 78vw; pointer-events: auto; }
+    #loading-overlay {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(16, 20, 28, 0.94);
+      color: #e8c374; font-size: 15px; font-weight: 600; z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="loading-overlay">正在初始化纯矢量直边全校地图框架（52 栋楼宇位置留空）…</div>
+
+  <div class="hud-top">
+    <div class="hud-box">
+      <div class="hud-title">云上东电 · 原版斜 15° 全校纯 HTML5 Canvas 2D（Chef RPG × Eastward × Sea of Stars）</div>
+      <div class="hud-sub"><span id="hud-status">载入中…</span> · <span id="hud-coord"></span></div>
+    </div>
+    <div class="hud-box hud-controls">
+      <button type="button" class="pill-btn active" data-mode="day">☀️ 午后</button>
+      <button type="button" class="pill-btn" data-mode="dusk">🌇 黄昏</button>
+      <button type="button" class="pill-btn" data-mode="night">🌃 夜晚</button>
+      <button type="button" class="pill-btn" data-mode="winter">❄️ 大雪</button>
+      <span class="sep"></span>
+      <button type="button" class="pill-btn" id="btn-overview">🗺️ 全图鸟瞰</button>
+      <button type="button" class="pill-btn" id="btn-buildings">📐 楼宇: 留空标位</button>
+      <span class="sep"></span>
+      <button type="button" class="pill-btn" id="btn-grid"># 网格</button>
+      <button type="button" class="pill-btn" id="btn-zoom-out">−</button>
+      <span id="hud-zoom" style="min-width:26px;text-align:center;font-weight:700;color:#e8c374">2×</span>
+      <button type="button" class="pill-btn" id="btn-zoom-in">+</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div id="hud-jumps"></div>
+    <div class="hud-box" style="font-size:11px;color:#b5bccb">
+      WASD / 点击漫步 · M 全图鸟瞰 · B 切换楼宇留空 · +/- 缩放
+    </div>
+  </div>
+
+  <script type="module" src="./src/campus2d_engine.js"></script>
+</body>
+</html>

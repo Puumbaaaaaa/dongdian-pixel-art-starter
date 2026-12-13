@@ -1,0 +1,27 @@
+{
+  "revision": "0.6",
+  "sourceSha256": "e73e5dcffdebac6acc3bd3d2a3df9d1a4007cd6276cccff808444da99450d117",
+  "basemapByteIdentical": true,
+  "coordinateTransformation": "identity",
+  "metricCalibration": null,
+  "counts": {
+    "building": 51,
+    "plaza": 3,
+    "road": 3,
+    "garden": 1,
+    "landmark": 8,
+    "gate": 6,
+    "sports": 2
+  },
+  "sourceReviewed": 10,
+  "sampleTeachingCourtyards": 2,
+  "stoneMainIsContinuousTShape": true,
+  "stoneFlanksAreSeparateSouthernBuildings": true,
+  "inferredFenceObstacles": 0,
+  "reroutedRoads": 0,
+  "remaining": [
+    "原图相对布局忠实保留，实际地理尺寸须另行配准",
+    "仅样区完成本轮原图逐点复核，其余建筑仍是待验收初描",
+    "高德117米为可见端点间人工量测，不代表广场精确总宽或全校统一比例"
+  ]
+}

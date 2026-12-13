@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 .venv/
 
+# Local large photo/panorama reference archive (kept inside project path, excluded from Git push)
+reference/
+
 # Node / OS / Editor
 node_modules/
 .DS_Store
