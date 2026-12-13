@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Node / OS / Editor
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

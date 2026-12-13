@@ -1,0 +1,17 @@
+{
+  "id": "computer_bldg",
+  "name": "计算机楼",
+  "canvas_px": [
+    256,
+    192
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    16,
+    12
+  ],
+  "baseline_y_px": 182,
+  "glow_pixels": 9942,
+  "winter_snow_pixels": 9039,
+  "opaque_pixels": 37003
+}

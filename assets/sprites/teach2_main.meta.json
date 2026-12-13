@@ -1,0 +1,17 @@
+{
+  "id": "B114",
+  "name": "第二教学楼",
+  "canvas_px": [
+    448,
+    240
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    28,
+    15
+  ],
+  "baseline_y_px": 222,
+  "glow_pixels": 15927,
+  "winter_snow_pixels": 25545,
+  "opaque_pixels": 76122
+}

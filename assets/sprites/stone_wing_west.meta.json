@@ -1,0 +1,19 @@
+{
+  "id": "stone_wing_west",
+  "name": "石头楼群·西配楼（侧朝广场）",
+  "orientation": "vertical_north_south",
+  "courtyard_facing": "east",
+  "canvas_px": [
+    128,
+    240
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    8,
+    15
+  ],
+  "baseline_y_px": 232,
+  "glow_pixels": 2997,
+  "winter_snow_pixels": 12121,
+  "opaque_pixels": 20512
+}

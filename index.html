@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>云上东电 v2 · 西区完整环网（石头楼 · 一教 · 二教 · 芯园 · 图书馆）</title>
+  <style>
+    :root {
+      --hud-bg: rgba(24, 22, 34, 0.88);
+      --hud-border: #d9be88;
+      --hud-border-dim: rgba(217, 190, 136, 0.36);
+      --hud-text: #f7ecd4;
+      --hud-accent: #f0bc5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1c26;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      color: var(--hud-text);
+      user-select: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #game-canvas {
+      image-rendering: crisp-edges;
+      image-rendering: pixelated;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Minimalist Chef RPG / Eastward Pixel HUD */
+    .hud-pill {
+      position: fixed;
+      z-index: 20;
+      background: var(--hud-bg);
+      border: 2px solid var(--hud-border);
+      border-radius: 6px;
+      box-shadow: 0 6px 20px rgba(8, 6, 16, 0.55), inset 0 1px 0 rgba(255, 245, 218, 0.14);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      max-width: calc(100vw - 16px);
+    }
+    #hud-top-left {
+      top: 12px;
+      left: 12px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    #hud-top-left .title {
+      font-weight: 700;
+      color: var(--hud-accent);
+      letter-spacing: 0.4px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    #hud-top-left .sub {
+      font-size: 11px;
+      color: #c2b8a3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: calc(100vw - 36px);
+    }
+
+    #hud-top-right {
+      top: 12px;
+      right: 12px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .hud-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--hud-text);
+      background: rgba(255, 245, 220, 0.08);
+      border: 1px solid var(--hud-border-dim);
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .hud-btn:hover {
+      border-color: var(--hud-border);
+      background: rgba(240, 188, 94, 0.18);
+    }
+    .hud-btn:focus-visible {
+      outline: 2px solid #fff0c4;
+      outline-offset: 2px;
+    }
+    .hud-btn.active {
+      background: var(--hud-accent);
+      color: #1c1610;
+      border-color: #fff0c4;
+    }
+
+    #hud-bottom-left {
+      bottom: 12px;
+      left: 12px;
+      gap: 5px;
+    }
+    #hud-hint {
+      font-size: 11px;
+      color: #c7bda8;
+      padding-left: 4px;
+      border-left: 1px solid var(--hud-border-dim);
+      white-space: nowrap;
+    }
+    #hud-bottom-right {
+      bottom: 12px;
+      right: 12px;
+      gap: 5px;
+    }
+    #hud-zoom-val {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--hud-accent);
+    }
+
+    @media (max-width: 960px) {
+      #hud-hint { display: none; }
+    }
+    @media (max-width: 720px) {
+      .hud-pill { padding: 4px 6px; font-size: 11px; gap: 4px; }
+      .hud-btn { font-size: 11px; padding: 3px 6px; }
+      #hud-top-left { top: 8px; left: 8px; }
+      #hud-top-left .sub { display: none; }
+      #hud-top-right { top: 42px; left: 8px; right: 8px; justify-content: center; }
+      #hud-bottom-left { bottom: 8px; left: 8px; right: 8px; justify-content: center; }
+      #hud-bottom-right { bottom: 48px; right: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="game-canvas" aria-label="云上东电 v2 东北电力大学西区核心校园独立像素可漫步地图">
+      当前浏览器不支持 HTML5 Canvas 2D，请使用现代浏览器打开。
+    </canvas>
+  </main>
+
+  <div id="hud-top-left" class="hud-pill">
+    <div class="title">云上东电 v2 · <span id="hud-zone">石头楼群 · 中央广场</span></div>
+    <div id="hud-coords" class="sub">43.82114°N, 126.49741°E · 0°正北锚定 · 1格=2m</div>
+  </div>
+
+  <div id="hud-top-right" class="hud-pill" role="toolbar" aria-label="氛围切换">
+    <button class="hud-btn active" data-mode="day" type="button" aria-pressed="true">☀️ 午后</button>
+    <button class="hud-btn" data-mode="dusk" type="button" aria-pressed="false">🌇 黄昏</button>
+    <button class="hud-btn" data-mode="night" type="button" aria-pressed="false">🌃 夜晚</button>
+    <button class="hud-btn" data-mode="snow" type="button" aria-pressed="false">❄️ 大雪</button>
+    <button class="hud-btn" id="btn-grid" type="button" aria-pressed="false" title="显示 16px = 2m 建筑对齐网格"># 网格</button>
+  </div>
+
+  <div id="hud-bottom-left" class="hud-pill" role="toolbar" aria-label="地标快捷漫游">
+    <button class="hud-btn active" data-landmark="stone-plaza" type="button" aria-pressed="true">🏛️ 石头楼</button>
+    <button class="hud-btn" data-landmark="teach2" type="button" aria-pressed="false">🏫 二教</button>
+    <button class="hud-btn" data-landmark="xin-garden" type="button" aria-pressed="false">🌿 芯园</button>
+    <button class="hud-btn" data-landmark="teach1" type="button" aria-pressed="false">🎓 一教</button>
+    <button class="hud-btn" data-landmark="library" type="button" aria-pressed="false">📚 图书馆</button>
+    <span id="hud-hint">WASD / 点击地面漫步 · 全区无缝连通</span>
+  </div>
+
+  <div id="hud-bottom-right" class="hud-pill" role="toolbar" aria-label="整数缩放">
+    <button class="hud-btn" id="btn-zoom-out" type="button" aria-label="缩小">−</button>
+    <span id="hud-zoom-val">3×</span>
+    <button class="hud-btn" id="btn-zoom-in" type="button" aria-label="放大">+</button>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "id": "stone_wing",
+  "name": "石头楼群·对称配楼",
+  "canvas_px": [
+    192,
+    160
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    12,
+    10
+  ],
+  "baseline_y_px": 152,
+  "glow_pixels": 5410,
+  "winter_snow_pixels": 5783,
+  "opaque_pixels": 19855
+}
