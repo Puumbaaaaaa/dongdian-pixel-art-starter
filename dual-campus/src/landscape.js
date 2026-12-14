@@ -54,6 +54,23 @@ function drawField(c,f,snow){
 function details(c,snow,l,t,w,h){
  const visible=(x,y,a,b)=>x<l+w&&y<t+h&&x+a>l&&y+b>t;
  function r(x,y,a,b,k){c.fillStyle=k;c.fillRect(x|0,y|0,a|0,b|0)}
+ // 路面细节只在分块生成时绘制，颜色和位置不随相机滚动改变。
+ for(let y=t;y<t+h;y+=16)for(let x=l;x<l+w;x+=16){
+   const k=(y>>4)*cols+(x>>4),z=grid[k],seed=hash(x+31,y+91);
+   if(z===4&&grid[k-1]===4&&grid[k+1]===4&&seed%109===0){
+     for(let j=-5;j<=5;j++){
+       const a=Math.round(Math.sqrt(30-j*j));
+       r(x+8-a,y+j+8,2*a+1,1,'#3a3943');r(x+9-a,y+j+8,2*a-1,1,j%2?'#61626a':'#73727a')
+     }
+     r(x+6,y+3,5,1,snow?'#eff6ff':'#aaa29b')
+   }
+   if(!snow&&(z===1||z===3)&&seed%37===0){
+     for(let j=0;j<3;j++){
+       const a=x+2+(seed>>j*5&7),b=y+2+(seed>>(j+1)*4&7);
+       r(a,b+1,4,2,'#72442b47');r(a,b,3,2,j?'#ad763e':'#c29843');r(a+2,b-1,2,1,'#f5d17e')
+     }
+   }
+ }
  for(const f of fields)if(visible(f.x,f.y,f.w,f.h))drawField(c,f,snow);
  for(const o of ornaments){
    const {type,x,y,w:a,h:b}=o;if(!visible(x-a,y-b,a*2+20,b*2+20))continue;

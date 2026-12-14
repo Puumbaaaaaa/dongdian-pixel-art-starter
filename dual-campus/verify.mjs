@@ -3,6 +3,30 @@ import fs from 'node:fs';
 import {WORLD_W,WORLD_H,DX,DY,BUILDING_INSTANCES as buildings,LANDMARKS,TREE_PLACEMENTS as trees,isWalkable,getZoneIdAt} from './src/world.js';
 import {NAMES} from './src/catalog.js';
 import {visiblePassages} from './src/passages.js';
+import {findRoute,followRoute} from './src/navigation.js';
+import {lanes,groups} from './src/campus-life.js';
+for(const [x,y,d] of lanes)for(let i=0;i<=Math.abs(d);i++)
+ assert(isWalkable(x+(d>0?i:0),y+(d<0?i:0)),'行人穿墙 '+x+','+y);
+for(const [x,y] of groups)assert(isWalkable(x,y)&&isWalkable(x+25,y),'聊天点 '+x+','+y);
+// 三教正门到横廊的直线穿过实体墙，必须绕门进入。
+for(const [a,b] of [[[9354,2054],[9144,1814]],[[4246,2740],[4246,2500]],[[3850,3500],[3850,3240]],[[8033,1950],[7682,2020]]]){
+ const from={x:a[0],y:a[1]},end={x:b[0],y:b[1]};
+ const path=findRoute(from,end);
+ assert(path.length,'无路 '+a+' 到 '+b);
+ for(let i=0;i<5000&&path.length;i++){
+   followRoute(from,path,2);
+   assert(isWalkable(from.x,from.y),'寻路穿越障碍 '+JSON.stringify(from))
+ }
+ assert.deepEqual(from,end)
+}
+assert.deepEqual(findRoute({x:9354,y:2054},{x:9200,y:1950}),[]);
+for(const [x,y,u,v] of [[9072,2730,9118,2861],[5216,1608,4805,1529],[9072,2730,9298,2993],[4528,2816,4594,2523]]){
+ for(const speed of [118,235]){
+   const p={x,y},goal={x:u,y:v},path=findRoute(p,goal);
+   while(path.length)assert(followRoute(p,path,speed/60),'贴角中断 '+JSON.stringify(p));
+   assert.deepEqual(p,goal)
+ }
+}
 
 globalThis.window={};
 await import('./src/characters-100.js');

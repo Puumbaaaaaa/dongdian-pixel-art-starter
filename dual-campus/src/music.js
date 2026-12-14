@@ -2,6 +2,7 @@
 export function music(){
   const key='dongdiangu_audio_muted_v1',button=document.getElementById('sound');
   let ctx,masterFilter,volume,timer,barIdx=0,muted=false,started=false;
+  let noise,steps=0,nextBird=0,quiet=false;
   try{muted=localStorage.getItem(key)==='1'}catch{}
   // Soft felt-piano / celesta pluck with gentle attack & natural tail
   function playWarmTone(freq, dur, vol = 0.06, delay = 0) {
@@ -52,6 +53,7 @@ export function music(){
   function playWaltzBar() {
     if (muted || !ctx || ctx.state !== 'running') return;
     const bar = WALTZ_BARS[barIdx % WALTZ_BARS.length];
+    masterFilter.frequency.setTargetAtTime(quiet?800:1350,ctx.currentTime,.4);
     barIdx++;
     const beat = 0.52; // slow, relaxing 3/4 waltz tempo
     // Beat 1: warm soft bass
@@ -63,7 +65,7 @@ export function music(){
     });
     // Soft celesta melody notes
     bar.mel.forEach((f, i) => {
-      if (f) playWarmTone(f, beat * 1.45, 0.042, beat * i);
+      if (f&&(!quiet||i!==1)) playWarmTone(quiet?f/2:f, beat * 1.45, quiet?.028:.042, beat * i);
     });
   }
 
@@ -87,6 +89,9 @@ export function music(){
         masterFilter=ctx.createBiquadFilter();masterFilter.type='lowpass';
         masterFilter.frequency.value=1350;masterFilter.Q.value=.7;
         volume=ctx.createGain();masterFilter.connect(volume);volume.connect(ctx.destination)
+        noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.12),ctx.sampleRate);
+        const samples=noise.getChannelData(0);
+        for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
       }
       await ctx.resume();
       if(muted||document.hidden||started)return;
@@ -103,7 +108,36 @@ export function music(){
   window.addEventListener('pointerdown',unlock,true);window.addEventListener('keydown',unlock,true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(ctx)start()});
   sync();
-  return function cue(notes){
+  function cue(notes){
     if(started)notes.forEach((v,i)=>playWarmTone(v,.39,.042,.095*i))
   }
+  function ambience(distance,mode,zone,passage,running){
+    quiet=mode==='night'||mode==='snow';
+    if(!started||muted)return;
+    const now=ctx.currentTime;
+    steps+=distance;
+    const step=running?36:28;
+    if(steps>=step){
+      steps%=step;
+      const src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),g=ctx.createGain();
+      src.buffer=noise;src.playbackRate.value=.88+Math.random()*.23;
+      bp.type='bandpass';bp.frequency.value=mode==='snow'?1700:passage?490:zone.includes('track')?330:820;
+      g.gain.setValueAtTime(running?.049:.032,now);g.gain.exponentialRampToValueAtTime(.0001,now+.095);
+      src.connect(bp);bp.connect(g);g.connect(volume);src.start()
+    }
+    if(now<nextBird||passage||mode==='snow')return;
+    const pond=['xin-garden','xiyuan','triangle','ting','suyuan'].includes(zone);
+    nextBird=now+(pond?3:8)+Math.random()*5;
+    const pitch=(mode==='night'?3250:1900)+Math.random()*400;
+    for(let i=0;i<(pond?3:2);i++){
+      const o=ctx.createOscillator(),g=ctx.createGain(),t=now+i*.16;
+      o.frequency.setValueAtTime(pitch-i*100,t);
+      o.frequency.exponentialRampToValueAtTime(pitch*(quiet?1.03:1.38),t+.05);
+      o.frequency.exponentialRampToValueAtTime(pitch*.91,t+.108);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(quiet?.003:pond?.009:.005,t+.025);
+      g.gain.exponentialRampToValueAtTime(.0001,t+.12);
+      o.connect(g);g.connect(volume);o.start(t);o.stop(t+.13)
+    }
+  }
+  return {cue,ambience}
 }

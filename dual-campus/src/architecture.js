@@ -82,9 +82,9 @@ const bricks=[
 const schemes={
  granite:['#736c61','#47434a','#b9a98f','#665a51','#cab493'],
  tower2:['#e3dfd2','#7d7c80','#f9f1dc','#73707a','#f3e8d7'],
- art:['#9f7250','#654b40','#c0916c','#626572','#ad8364'],
- teach3:['#c49c73','#80664d','#f2daac','#a2a4a8','#d9bb90'],
- wing:['#bd9670','#795a45','#e9c396','#60616a','#efcb9c'],
+ art:['#9f7250','#654b40','#c0916c','#85746a','#ad8364'],
+ teach3:['#c49c73','#80664d','#f2daac','#a28d7d','#d9bb90'],
+ wing:['#bd9670','#795a45','#e9c396','#948172','#efcb9c'],
  white:['#dddcca','#88958b','#f7efd8','#c1beaa','#e6e4ca'],
  science:['#e0dac6','#89786b','#f9f1ce','#b7a791','#e9bf91'],
  high:['#d2b193','#995c4b','#ffe2c3','#c9beb1','#c77f58'],
@@ -172,6 +172,40 @@ export function architecture(b){
      }
      r(side,top,w-16,9,'#34243370');r(side,base-7,w-16,7,'#70635b');r(side,base-7,w-16,2,trim);
      tileRoof(8,14,w-16,top-13,roof);
+     // 49727463/b 全景里，三教长条玻璃顶被几处屋面接缝分开。
+     if(b.owner==='teach3'){
+       for(let x=34;x<w-28;x+=83){
+         r(x,24,1,top-48,'#443e3933');r(x+1,24,1,top-48,'#f2ecdc3b')
+       }
+       if(isTeach){
+         for(const [x,width] of [[30,168],[221,242],[484,179],[685,147]]){
+           const y=top-76;
+           r(x+4,y+9,width+5,53,'#29233056');r(x-3,y-2,width+6,51,ink);
+           r(x-2,y-1,width+4,48,snow?'#eff9ff':'#c7b69f');
+           for(let i=0;i<width;i++){
+             const d=Math.min(7,i>>1,(width-i)>>1);
+             r(x+i,y+21-d,1,2*d+8,'#2e505b');
+             r(x+i,y+21-d,1,d+2,'#547987')
+           }
+           for(let j=0;j<14;j++){
+             r(x+14-j,y+1+j,width-28+j*2,1,snow?'#abc6d4':'#476678');
+             r(x+j,y+36+j/2,width-j*2,1,'#314654')
+           }
+           for(let i=16;i<width-9;i+=12){
+             r(x+i,y+1,1,41,'#203540');r(x+i+1,y+1,1,40,'#8bafbc');
+             if(i%36===4)r(x+i+2,y+4,3,15,'#b1e1ea38')
+           }
+           for(const j of [9,21,33])r(x+4,y+j,width-8,1,'#93acb3');
+           r(x+1,y+21,width-2,2,edge);r(x,y+44,width,2,light)
+         }
+       }
+       for(const x of [26,w-52]){
+         const y=x===26?32:isTeach?49:top-43;
+         r(x+5,y+5,19,13,'#2d263650');r(x,y,18,12,ink);r(x+1,y,16,10,snow?'#fff':'#afaaa1');
+         r(x+2,y+2,14,7,'#464652');for(let j=1;j<7;j+=2)r(x+3,y+j+1,12,1,'#73737a');
+         r(x+8,y+12,3,5,dark);r(x+8,y+16,13,2,trim)
+       }
+     }
      if(['industrial','lab','shop','clinic'].includes(s)){
        for(let x=30;x<w-37;x+=82){
          if(Math.abs(x-mid)<port+22||top<53)continue;
@@ -232,6 +266,14 @@ export function architecture(b){
        if(!b.noDoor&&Math.abs(x-mid)<port+2)continue;
        if(isLib&&x<168)continue;
        windowBay(x-(winW>>1),y+2,winW,Math.floor(pitch)-7,i+j*6+b.x);
+       if(!glow&&isTeach){
+         const v=(i*31+j*13+b.x)%17;
+         if(v%4===0)r(x-8,y+3,16,3+v%8,'#d3c6a9bb');
+         if(v===5||v===8){
+           r(x+1,y+18,13,9,'#29223766');r(x,y+17,12,8,ink);
+           r(x+1,y+17,10,7,'#d9cfb9');r(x+2,y+18,5,5,'#6e7175');r(x+9,y+19,1,3,dark)
+         }
+       }
        if(!glow&&i%3===0&&i>0){
          r(x-spacing/2-2,y-3,4,pitch+1,dark);r(x-spacing/2-2,y-3,2,pitch+1,trim)
        }

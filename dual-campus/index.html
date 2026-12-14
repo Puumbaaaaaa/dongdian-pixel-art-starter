@@ -102,8 +102,32 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
 @media(max-width:520px){#report{font-size:12px}#best{font-size:10px}#choices strong{font-size:15px}#choices span{font-size:10px}#games span{display:none}}
 @media(max-width:380px){.tools{max-width:96vw;flex-wrap:wrap}#btn-grid{display:none}}
 @media(max-height:520px){#club{width:min(92vw,calc((94dvh - 172px)*2.24))}#report{padding:3px;font-size:11px}}
+#stick{display:none;touch-action:none}
+@media(max-width:940px){
+ .chart[data-focus] button.compact{display:block;max-width:32%;font-size:11px;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;border-width:1px}
+}
+#return-trip{width:auto;flex:none;white-space:nowrap;min-height:36px;font-size:13px;padding:4px 8px;background:#96502e;color:#fff4d3;border-radius:3px;margin-left:auto;margin-right:8px}
+@media(max-width:420px){#club header{padding:6px;font-size:13px}#return-trip{font-size:12px;padding:6px}}
+@media(pointer:coarse),(max-width:700px){
+ body:not(.clear) #stick{display:grid;place-items:center;bottom:max(20px,env(safe-area-inset-bottom));left:16px;width:104px;height:104px;border:3px solid #5a3d2cd6;border-radius:50%;background:#53352866;box-shadow:inset 0 0 0 3px #ffedbd94;touch-action:none}
+ #stick i{pointer-events:none;width:45px;height:45px;border-radius:50%;background:#ffe7adaf;border:3px solid #784528d9;box-shadow:inset 0 -5px #c1864db0,0 3px #42261877}
+ #stick.running i{background:#ffb94a}
+ .tools{left:auto;right:10px;bottom:max(16px,env(safe-area-inset-bottom));gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 148px)}
+ .tools button,.tools .zoom button{width:43px;height:42px;min-width:0;padding:0}
+ .tools .zoom{height:42px}#map,#look{font-size:0;gap:0;padding:0}
+ #games span,#btn-grid,.tip{display:none}
+ #nearby{left:auto;right:12px;bottom:128px;transform:none;min-height:43px}
+ #stick:active{opacity:1}
+}
+@media(max-width:480px){
+ .tools{max-width:192px;padding:3px}
+ .tools button,.tools .zoom button{width:41px}
+ .zoom{order:2}#hide{order:3}
+}
+@media(max-width:340px){.tools{max-width:180px;gap:1px}.tools button{width:40px}}
 </style></head>
 <body><canvas id="game-canvas" aria-label="东电谷双校区正交漫游"></canvas>
+<div id="stick" class="hud" role="group" aria-label="拖动行走，推到底奔跑"><i></i></div>
 <div class="hud frame location"><div class="paper"><svg viewBox="0 0 20 20"><path fill="#603528" d="M9 1h1v5H9zM6 5h7v2h4v2h2v2h-2v6h2v2H1v-2h2v-6H1V9h2V7h3z"/><path fill="#c7472b" d="M10 1h5v3h-5z"/><path fill="#657479" d="M4 8h12v1h2v1H2V9h2z"/><path fill="#d6a564" d="M4 11h12v6H4z"/><path fill="#f7d88b" d="M7 8h1V7h4v1h1v9H7z"/><path fill="#553126" d="M5 12h1v3H5zm9 0h1v3h-1zm-5 1h2v4H9zm0-4h2v2H9z"/></svg>
 <div><small>东电谷 · 西区</small><div id="hud-zone">载入中</div></div></div></div>
 <nav class="hud frame" aria-label="时段与天气">
@@ -124,7 +148,7 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
 
 <button class="hud frame" hidden id="nearby"></button>
 <dialog id="club" aria-labelledby="clubtitle">
-<header class="paper"><span id="clubtitle">课间十分钟</span><button id="leave" aria-label="回到校园">×</button></header>
+<header class="paper"><span id="clubtitle">课间十分钟</span><button hidden id="return-trip">返回原处</button><button id="leave" aria-label="回到校园">×</button></header>
 <div id="choices">
 <button class="paper" data-game="fish"><canvas width="180" height="90"></canvas><strong>芯园垂钓</strong><span>等鱼咬钩 · 把握时机</span></button>
 <button class="paper" data-game="run"><canvas width="180" height="90"></canvas><strong>百米冲刺</strong><span>左右交替 · 挑战纪录</span></button>

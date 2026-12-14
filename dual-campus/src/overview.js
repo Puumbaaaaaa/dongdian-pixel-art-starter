@@ -80,6 +80,24 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
    return norm([p.label,p.id,alt,names[p.id]].join('|')).includes(q)
  }
  function choose(id){jump(id);dialog.close()}
+ function arrangeLabels(){
+   if(!dialog.open)return;
+   const tags=[...wrap.querySelectorAll('button')],box=wrap.getBoundingClientRect();
+   const placed=[];
+   tags.sort((a,b)=>Number(b.classList.contains('active'))-Number(a.classList.contains('active')));
+   for(const tag of tags){
+     tag.classList.add('compact');
+     tag.style.display='';tag.style.transform='';tag.style.marginTop='';
+     const r=tag.getBoundingClientRect();
+     const dx=Math.max(0,box.left-r.left)-Math.max(0,r.right-box.right);
+     const dy=Math.min(0,box.bottom-r.bottom);
+     tag.style.transform='translate(calc(-50% + '+dx+'px),'+dy+'px)';
+     const q=tag.getBoundingClientRect();
+     if(placed.some(a=>q.left<a.right+4&&q.right>a.left-4&&q.top<a.bottom+4&&q.bottom>a.top-4))tag.style.display='none';
+     else placed.push(q)
+   }
+ }
+ window.addEventListener('resize',arrangeLabels);
  function refresh(){
    const [x,y,w,h]=all[region],query=norm($('query').value);
    const spots=pts.filter(p=>(region==='all'||p.region===region)&&(!query||matches(p,query)));
@@ -102,6 +120,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
      }
    }
    if(!spots.length)list.textContent='未找到地标，试试简短的楼名。'
+   arrangeLabels()
  }
  function select(key){
    region=key;
@@ -124,7 +143,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  }
  for(const b of document.querySelectorAll('[data-region]'))b.onclick=()=>select(b.dataset.region);
  $('query').oninput=()=>{refresh();list.scrollTop=0};
- const open=()=>{select('all');dialog.showModal()};
+ const open=()=>{select('all');dialog.showModal();arrangeLabels()};
  for(const id of ['look','map'])$(id).addEventListener('click',()=>{state.keys.clear();state.player.target=null});
  $('map').onclick=open;$('close').onclick=()=>dialog.close();
  for(const el of [dialog,$('closet')])el.onclick=e=>{if(e.target===el)el.close()};

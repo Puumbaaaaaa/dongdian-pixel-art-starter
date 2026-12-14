@@ -94,6 +94,13 @@ function painter(c){
 export function activities(state,frames,cue,jump){
  const modal=$('club'),near=$('nearby'),scene=painter($('recess').getContext('2d'));
  const left=$('left'),right=$('right'),msg=$('progress');
+ const back=$('return-trip');
+ let origin=null;
+ back.onclick=()=>{
+   if(!origin)return;
+   Object.assign(state.player,origin.player);Object.assign(state.cam,origin.cam);
+   modal.close()
+ };
  let game='',phase='',time=0,elapsed=0,wait=0,caught=null,distance=0,last='',speed=0,best=0,local='',redraw=false;
  function status(value,text){phase=value;modal.dataset.phase=value;msg.textContent=text}
  function readBest(){
@@ -153,10 +160,15 @@ export function activities(state,frames,cue,jump){
  left.onclick=()=>play('left');right.onclick=()=>play('right');
  $('games').onclick=()=>open('');near.onclick=()=>open(local);$('leave').onclick=()=>modal.close();
  window.addEventListener('resize',()=>{if(modal.open)redraw=true});
- modal.onclose=()=>{state.keys.clear();game='';phase='';left.classList.remove('lit');right.classList.remove('lit')};
+ modal.onclose=()=>{state.keys.clear();game='';phase='';left.classList.remove('lit');right.classList.remove('lit');origin=null;back.hidden=true};
  for(const button of document.querySelectorAll('[data-game]'))button.onclick=()=>{
    const k=button.dataset.game;
-   if(local!==k)jump(k==='fish'?'xin-garden':state.player.x<6648?'west-track':'east-track');
+   if(local!==k){
+     const {x,y,dir}=state.player;
+     origin={player:{x,y,dir},cam:{...state.cam}};
+     back.hidden=false;
+     jump(k==='fish'?'xin-garden':x<6648?'west-track':'east-track')
+   }
    open(k)
  };
  window.addEventListener('keydown',e=>{
@@ -178,7 +190,7 @@ export function activities(state,frames,cue,jump){
      const fishing=isOnBridgeDeck(x,y)||(x>DX+1430&&x<DX+1890&&y>DY+660&&y<DY+1100);
      const running=(x>7356&&x<8012&&y>1484&&y<2428)||(x>2708&&x<3972&&y>2752&&y<3324);
      const kind=fishing?'fish':running?'run':'';
-     if(local!==kind){local=kind;near.hidden=!local;near.textContent=(fishing?'芯园垂钓':'百米冲刺')+' · E'}
+     if(local!==kind){local=kind;near.hidden=!local;near.textContent=(fishing?'芯园垂钓':'百米冲刺')+(matchMedia('(pointer:coarse)').matches?'':' · E')}
      return false
    }
    if(!game){const pause=!redraw;redraw=false;return pause}

@@ -7,6 +7,8 @@ import {terrain} from './landscape.js';
 import {gateArt} from './gates.js';
 import {fences} from './fences.js';
 import {music} from './music.js';
+import {controls} from './controls.js';
+import {campusLife} from './campus-life.js';
 import {activities} from './activities.js';
 import {architecture,enlargeWing,extension} from './architecture.js';
 import {localLake as lakeSdf} from './water.js';
@@ -281,7 +283,8 @@ async function boot() {
   const tileSets = { summer: buildTileSet(false), winter: buildTileSet(true) };
   const propSets = { summer: buildStreetProps(false), winter: buildStreetProps(true) };
   const playerSprites = avatars();
-  const cue=music();
+  const animateCampus=campusLife();
+  const {cue,ambience}=music();
   const { foamCells, glintCells } = precomputeLakeAnimationCells();
 
   // Pre-bake static West Core terrain layer (summer & winter) at 1x1 pixel craft
@@ -495,11 +498,7 @@ async function boot() {
     }
   });
   window.addEventListener('keyup', (e) => state.keys.delete(e.key.toLowerCase()));
-  // Prevent stuck movement when browser window/tab loses focus
-  window.addEventListener('blur', () => state.keys.clear());
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) state.keys.clear();
-  });
+  const control=controls(state);
 
   canvas.addEventListener('pointerdown', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -507,10 +506,10 @@ async function boot() {
     const ly = (e.clientY - rect.top) / state.zoom;
     const wx = state.cam.x - viewW / 2 + lx;
     const wy = state.cam.y - viewH / 2 + ly;
-    state.player.target = {
+    control.click({
       x: Math.max(16, Math.min(WORLD_W - 16, wx)),
       y: Math.max(16, Math.min(WORLD_H - 16, wy)),
-    };
+    });
   });
 
   const zoneEl = document.getElementById('hud-zone');
@@ -650,50 +649,7 @@ async function boot() {
     // 1. Update player movement
     if(updateActivity(Math.min(.15,frameSeconds)))return;
     const prevY=state.player.y;
-    let vx = 0, vy = 0;
-    if (state.keys.has('w') || state.keys.has('arrowup')) vy -= 1;
-    if (state.keys.has('s') || state.keys.has('arrowdown')) vy += 1;
-    if (state.keys.has('a') || state.keys.has('arrowleft')) vx -= 1;
-    if (state.keys.has('d') || state.keys.has('arrowright')) vx += 1;
-
-    if (vx === 0 && vy === 0 && state.player.target) {
-      const dx = state.player.target.x - state.player.x;
-      const dy = state.player.target.y - state.player.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 3) {
-        state.player.target = null;
-      } else {
-        vx = dx / d;
-        vy = dy / d;
-      }
-    }
-
-    const len = Math.hypot(vx, vy);
-    if (len > 0.01) {
-      const stepPx = Math.min((state.keys.has("shift")?235:118) * dt,state.player.target?Math.hypot(state.player.target.x-state.player.x,state.player.target.y-state.player.y):Infinity);
-      const ticks=Math.ceil(stepPx/3)||1;
-      const stepX = (vx / len) * stepPx/ticks;
-      const stepY = (vy / len) * stepPx/ticks;
-      let moved = false;
-      for(let tick=0;tick<ticks;tick++){
-      if (isWalkable(state.player.x + stepX, state.player.y)) {
-        state.player.x += stepX;
-        moved = Math.abs(stepX)>0.001;
-      }
-      if (isWalkable(state.player.x, state.player.y + stepY)) {
-        state.player.y += stepY;
-        moved = moved||Math.abs(stepY)>0.001;
-      }
-      }
-      if (state.player.target && (!moved||Math.abs(stepX)+Math.abs(stepY)<.005)) state.player.target = null;
-      state.player.moving = moved;
-      if (Math.abs(vx) > Math.abs(vy)) state.player.dir = vx < 0 ? 'left' : 'right';
-      else state.player.dir = vy < 0 ? 'up' : 'down';
-      state.player.walkPhase = (state.player.walkPhase + dt * 7.8) % 4;
-    } else {
-      state.player.moving = false;
-      state.player.walkPhase = 0;
-    }
+    const distance=control.update(dt);
 
     for(const [x,y,notes] of [[4528,3394,[523,659,784]],[8614,3380,[392,523,659]]]){
       if(Math.abs(state.player.x-x)<170&&prevY>=y&&state.player.y<y)cue(notes)
@@ -708,6 +664,7 @@ async function boot() {
     const passage=visible.findLast(p=>state.player.x>=p.x&&state.player.x<p.x+p.w&&
       state.player.y>=p.top&&state.player.y<p.y+p.h);
     state.passage=passage?.name??null;
+    ambience(distance,state.mode,curZoneId,state.passage,state.player.running);
     const curZoneLabel = state.passage||LANDMARKS[curZoneId].label;
     if (zoneEl && zoneEl.textContent !== curZoneLabel) {
       zoneEl.textContent = curZoneLabel;
@@ -760,13 +717,7 @@ async function boot() {
       }
     }
 
-    if (state.player.target) {
-      const tx = Math.round(state.player.target.x - camX0);
-      const ty = Math.round(state.player.target.y - camY0);
-      const pulse = 3 + Math.round(Math.sin(tSec * 8) * 1.2);
-      ctx.strokeStyle = 'rgba(255, 232, 150, 0.85)';
-      ctx.strokeRect(tx - pulse, ty - Math.round(pulse * 0.6), pulse * 2, Math.round(pulse * 1.2));
-    }
+    control.draw(ctx,camX0,camY0,tSec);
 
     // 3. Independent Cast Shadow Layer
     for (const b of BUILDING_INSTANCES) {
@@ -790,6 +741,11 @@ async function boot() {
     const drawables = [];
     fences(drawables,ctx,camX0,camY0,viewW,viewH,isWinter);
     let covered=false;
+    const inside=[];
+    function layerAt(x,y){
+      return visible.some(l=>x>=l.x&&x<l.x+l.w&&y>=l.top&&y<l.y+l.h) ? inside : drawables;
+    }
+    animateCampus(layerAt,ctx,state,dt,tSec,camX0,camY0,viewW,viewH);
 
     for (const b of BUILDING_INSTANCES) {
       const pack = buildingPacks[b.spriteKey];
@@ -819,7 +775,7 @@ async function boot() {
       drawables.push({
         sortY: tr.y,
         draw() {
-          if(Math.abs(state.player.x-tr.x)<25&&state.player.y<tr.y&&state.player.y>tr.y-meta.ay)ctx.globalAlpha=.42;
+          if(Math.abs(state.player.x-tr.x)<25&&state.player.y<tr.y&&state.player.y>tr.y-meta.ay)ctx.globalAlpha=.23;
           ctx.drawImage(img, sx + swayX, sy);
           ctx.globalAlpha=1;
         },
@@ -846,18 +802,32 @@ async function boot() {
       const u = (state.player.x - (BRIDGE_INSTANCE.x + 56)) / 52;
       if (Math.abs(u) < 1) bridgeLift = Math.round(8.5 * (1 - u * u));
     }
-    drawables.push({
-      sortY: passage?Infinity:state.player.y,
+    layerAt(state.player.x,state.player.y).push({
+      sortY: state.player.y,
       draw() {
-        for(const lane of visible)floorView(ctx,lane,camX0,camY0,visible);
         const frames = playerSprites[state.player.dir];
         const fIdx = state.player.moving ? (Math.floor(state.player.walkPhase) & 3) : 0;
-        ctx.drawImage(frames[fIdx], Math.round(state.player.x - 12 - camX0), Math.round(state.player.y - 30 - bridgeLift - camY0));
+        const x=Math.round(state.player.x-camX0),y=Math.round(state.player.y-bridgeLift-camY0);
+        const lift=state.player.running&&(fIdx&1)?2:0;
+        ctx.drawImage(frames[fIdx],x-12,y-30-lift);
+        if(!document.body.classList.contains('clear')){
+          const sy=y-38-lift;
+          ctx.fillStyle='#482e2b';ctx.fillRect(x-5,sy,11,4);ctx.fillRect(x-3,sy+4,7,2);ctx.fillRect(x-1,sy+6,3,2);
+          ctx.fillStyle='#ffdf70';ctx.fillRect(x-4,sy+1,9,2);ctx.fillRect(x-2,sy+3,5,2);ctx.fillRect(x,sy+5,1,1)
+        }
       },
     });
 
     drawables.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawables) item.draw();
+    for(const lane of visible)floorView(ctx,lane,camX0,camY0,visible);
+    if(visible.length&&state.player.target){
+      ctx.save();ctx.beginPath();
+      for(const l of visible)ctx.rect(l.x-camX0,l.top-camY0,l.w,l.y+l.h-l.top);
+      ctx.clip();control.draw(ctx,camX0,camY0,tSec);ctx.restore()
+    }
+    inside.sort((a,b)=>a.sortY-b.sortY);
+    for(const item of inside)item.draw();
     state.covered=covered&&!passage;
     if(state.covered){
       const x=Math.round(state.player.x-camX0),y=Math.round(state.player.y-camY0);
@@ -865,6 +835,7 @@ async function boot() {
       ctx.fillStyle='#ffe69a';ctx.fillRect(x-4,y-9,9,3);ctx.fillRect(x-2,y-6,5,2);ctx.fillRect(x,y-4,1,2)
     }
 
+    control.feedback(ctx,camX0,camY0);
     // 5. Atmosphere & Eastward Filmic Lighting Layer
     if (state.mode === 'day') {
       // Explicit source-over reset prevents state leak after switching back from dusk/night!
