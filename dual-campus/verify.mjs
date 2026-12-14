@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {WORLD_W,WORLD_H,DX,DY,BUILDING_INSTANCES as buildings,LANDMARKS,TREE_PLACEMENTS as trees,isWalkable,getZoneIdAt} from './src/world.js';
 import {NAMES} from './src/catalog.js';
+import {visiblePassages} from './src/passages.js';
 
 globalThis.window={};
 await import('./src/characters-100.js');
@@ -16,6 +17,10 @@ for(let i=1;i<=33;i++){
 }
 for(const id of Object.keys(NAMES))assert(buildings.some(b=>b.owner===id||b.id==='neepu-'+id),id);
 assert.equal(Object.keys(NAMES).length,52);
+for(const x of [4370,4686]){
+ assert(!isWalkable(x,2110),'配楼内侧不应再是空地');
+ assert(isWalkable(x,1976),'主楼和配楼间要能通行');
+}
 for(const [i,b] of buildings.entries())for(const a of buildings.slice(0,i)){
  for(const r of a.colliders)for(const s of b.colliders){
    assert(!(s.x<r.x+r.w&&r.x<s.x+s.w&&s.y<r.y+r.h&&r.y<s.y+s.h),a.id+' overlaps '+b.id);
@@ -42,8 +47,30 @@ console.log('由三教出发，4 像素四向步行可达',places.length,'处，
 function lineCheck(x,y,dx,dy,n){
  for(let i=0;i<=n;i++,x+=dx,y+=dy)assert(isWalkable(x,y),'阻塞 '+x+','+y)
 }
-for(const x of [930,1214])lineCheck(DX+x,DY+1512,0,1,318);
+for(const x of [4386,4670])assert(!isWalkable(x,2680),'一教主体不应开洞');
+assert(!isWalkable(3846,1444)&&!isWalkable(5956,1758));
+for(const x of [4193,4774,8849])assert(!isWalkable(x,x===8849?1894:2675),'柱子不能穿过');
 lineCheck(8884,1500,0,1,510);
+for(const x of [4246,4798])lineCheck(x,2500,0,1,340);
+lineCheck(4380,1336,1,0,296);
+assert(!isWalkable(4528,1112)&&isWalkable(4360,1112)&&isWalkable(4680,1112),'二教双院');
+lineCheck(8626,1780,0,1,190);
+lineCheck(8626,1776,1,0,68);
+lineCheck(9054,1734,1,0,44);
+lineCheck(9359,1784,-1,0,64);
+lineCheck(9531,1750,1,0,66);
+for(const [x,y] of [[8626,1690],[9054,1670],[9359,1680],[9531,1660]])assert(!isWalkable(x,y));
+lineCheck(8510,1970,1,0,116);
+for(const [x,y] of [[9054,1700],[9359,1784],[9531,1732]])lineCheck(x,y,0,1,2054-y);
+for(const x of [9144,9418])lineCheck(x,1530,0,1,284);
+lineCheck(8884,1814,1,0,672);
+for(let x=8884;x<=9556;x++)assert(visiblePassages({x,y:1814}).some(p=>p.cross));
+for(const x of [9054,9359,9531])assert(visiblePassages({x,y:1814}).some(p=>!p.cross&&p.x<x&&x<p.x+p.w));
+assert(visiblePassages({x:9132,y:1710}).length>0);
+assert.equal(visiblePassages({x:9000,y:1570}).length,0);
+lineCheck(9072,2726,1,0,120);
+for(const [x,y] of [[9201,2726],[9132,1840],[9000,1910],[3652,2180],[2960,1948]])assert(!isWalkable(x,y),'穿墙 '+x+','+y);
+assert(isWalkable(9132,1710),'三教 B、C 座之间是地面');
 lineCheck(6260,2148,1,0,428);
 lineCheck(6688,2148,0,1,358);
 lineCheck(6688,2506,1,0,504);

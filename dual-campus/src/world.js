@@ -8,7 +8,6 @@ export const regions={living:[0,224,2426,2152,'生活区'],west:[2426,624,4222,3
 export const regionAt=x=>x<2426?'living':x<6648?'west':'east';
 export const BRIDGE_INSTANCE={...core.BRIDGE_INSTANCE,x:DX+1600,y:DY+848};
 export const isOnBridgeDeck=(x,y)=>core.isOnBridgeDeck(x-DX,y-DY);
-export const inPassage=(x,y)=>core.inPassage(x-DX,y-DY);
 const shift=p=>({...p,x:p.x+DX,y:p.y+DY});
 export const BUILDING_INSTANCES=original.map(b=>({...shift(b),colliders:b.colliders.map(shift),porchLights:b.porchLights.map(shift),sortY:b.sortY+DY}));
 export const PROP_PLACEMENTS=core.PROP_PLACEMENTS.map(shift),TREE_PLACEMENTS=[],LANDMARKS={},surfaces=[],fields=[],ponds=[],ornaments=[],barriers=[],crossings=[];
@@ -16,7 +15,7 @@ export function hash(a,b){let h=Math.imul(a,1597334677)^Math.imul(b,3812015801);
 function point(id,label,x,y,camOffsetY=-65,major=true){LANDMARKS[id]={id,label,spawn:{x,y},camOffsetY,major,region:regionAt(x)}}
 for(const p of Object.values(core.LANDMARKS))point(p.id,p.label,p.spawn.x+DX,p.spawn.y+DY,p.camOffsetY);
 point('court','石头楼三合院',4528,2196,-92);
-point('wing-w','西配楼',4248,2376,-120,false);point('wing-e','东配楼',4804,2376,-120,false);
+point('wing-w','西配楼',4280,2290,-120,false);point('wing-e','东配楼',4776,2290,-120,false);
 function ground(x,y,w,h,t=1){surfaces.push({x,y,w,h,t})}
 function road(x,y,w,h){ground(x-16,y-16,w+32,h+32,3);ground(x,y,w,h,4)}
 function lamp(x,y){PROP_PLACEMENTS.push({kind:'streetlamp',x,y,light:true,col:[-4,-4,8,6]})}
@@ -70,7 +69,7 @@ destination(body('canteen4',[1120,846,244,246],'meal',3,'第四食堂'),true);
 part('canteen2','back',[1460,1576,100,59],'meal',2);
 destination(body('canteen2',[1460,1635,290,202],'meal',3,'第二食堂'),true);
 for(const [id,x,w] of [['kuaikeda',1290,302],['shop',1608,218],['living-south',1844,267]])
- destination(body(id,[x,2032,w,117],'shop',id==='shop'?1:2,id==='living-south'?'生活区南楼':NAMES[id]),id==='kuaikeda',0,24);
+ destination(body(id,[x,2032,w,117],'shop',id==='shop'?1:2,id==='living-south'?'生活区南楼':NAMES[id],{noDoor:id==='living-south'}),id==='kuaikeda',0,24);
 road(501,392,36,585);road(1038,402,42,864);road(1296,1152,52,837);
 road(380,1472,1010,46);road(1388,1248,42,668);road(1388,1898,436,44);
 for(const y of [558,788,1000,1250,1686,1918])ground(474,y,y>1400?835:606,31,3);
@@ -79,13 +78,20 @@ road(376,2208,2088,58);road(2392,1552,72,714);road(2392,1552,1070,64);
 point('living-entry','生活区东口',2160,2236,-40);
 for(let y=572;y<1260;y+=121){tree(552,y,13);lamp(1096,y)}
 // 老校区沿二教、三座石头楼、一教轴线。电动大楼双院，东院为采光带。
-// 侧楼采用同一母楼的窗、屋面和材质层，保留门洞原坐标。
-for(const [side,outer,link,second] of [['west',4128,4212,4168],['east',4844,4752,4730]]){
- part('teach1',side+'-gallery',[link,2612,92,68],'extension',4,{source:'teach1_main'});
- part('teach1',side,[outer,2558,84,286],'extension',5,{source:'teach1_main'});
+// 石头楼后翼止于东西干道。二教两院之间保留中脊，前部是低门厅。
+part('stone-main','rear',[4466,1734,124,94],'granite',2);
+for(const [side,outer,link,width,second] of [['west',4104,4188,116,4168],['east',4844,4752,92,4730]]){
+ part('teach1',side+'-gallery',[link,2612,width,68],'gallery',2,{bridge:true});
+ part('teach1',side,[outer,2558,84,286],'extension',3,{source:'teach1_main'});
  part('teach2',side,[second,962,158,340],'extension',5,{source:'teach2_main'});
+ ground(link,2520,width,282,1)
 }
-part('teach2','back',[4326,964,404,102],'extension',6,{source:'teach2_main'});
+part('teach2','back',[4326,962,404,102],'tower2',11);
+part('teach2','spine',[4452,1064,130,116],'glass',1);
+part('teach2','porch',[4416,1308,224,52],'porch',1,{bridge:true});
+part('chemistry','north',[3630,2144,108,68],'lab',6);
+part('chemistry','west',[3520,2238,74,54],'lab',6);
+part('chemistry','east',[3958,2238,78,54],'lab',6);
 part('computer','return',[5204,2138,86,218],'extension',3,{source:'computer_bldg'});
 part('computer','end',[5160,2290,44,66],'extension',3,{source:'computer_bldg'});
 part('computer','east',[5526,2286,38,70],'extension',3,{source:'computer_bldg'});
@@ -100,14 +106,20 @@ body('electric-glass',[3319,1028,241,130],'glass',1,'',{owner:'electric',noDoor:
 destination(body('hv-center',[3754,924,280,106],'lab',3,'油页岩研究中心'));
 destination(body('training',[3754,1122,280,153],'industrial',3,'工程训练中心'));
 part('gym-west','back',[2785,1690,432,110],'tech',5);
+part('gym-west','annex',[2940,1880,82,126],'tech',3);
 destination(body('gym-west',[2785,1800,134,203],'tech',8,'科技楼'),true);
 part('practice','w',[2752,2150,135,144],'storage',3);
 part('practice','e',[3150,2150,127,144],'storage',3);
 destination(body('practice',[2752,2294,525,126],'storage',3,'储能大楼'));
 road(2656,896,60,2456);road(2672,2032,660,52);road(2672,2452,804,60);
 road(3330,1552,60,995);road(3392,1552,660,64);
-ground(3404,1376,532,161,3);garden('parking',3492,1400,370,96);
-pool(3610,2092,122,45);pool(3840,2102,118,48);point('xiyuan','犀园',3724,2168,-48);
+ground(3404,1376,264,161,3);garden('parking',3452,1400,174,96);
+// 校园平面图有标注，旧游戏的 52 条建筑记录没有单列这两处。
+destination(body('mechanical',[3692,1378,320,126],'lab',4,'机械楼'));
+part('transmission','north',[5888,1390,312,82],'industrial',3);
+part('transmission','side',[5888,1472,128,450],'industrial',3);
+destination(body('transmission',[5888,1922,320,90],'industrial',3,'输变电运行试验中心'));
+pool(3590,2086,118,43);pool(3850,2098,108,46);point('xiyuan','犀园',3724,2100,-48);
 for(let x of [3490,3704,3880,3954])tree(x,2044,1);
 field('track',2712,2752,1256,572);
 field('basket',2712,2528,582,202,5,1);field('tennis',3312,2528,648,202,5,1);
@@ -148,7 +160,7 @@ for(const [i,name] of [[1,'校医院'],[2,'校医院南楼']]){
  const id='clinic'+i;
  destination(body(id,rect('south-office',i),'clinic',2,name,{owner:'south-office'}),i===1,0,26,name,id)
 }
-road(6272,856,56,2490);road(5936,1308,55,835);road(5888,2112,592,72);
+road(6272,856,56,2490);road(5808,1308,55,855);road(5808,2112,672,72);
 road(5990,2220,34,574);road(5530,2838,672,34);
 ground(5776,892,42,856,3);ground(5336,1326,608,55,3);
 pool(5510,1475,100,49);point('ting','亭园',5530,1548,-31,false);
@@ -205,6 +217,7 @@ point('west-field-entry','西区田径场北入口',3340,2754,-18,false);
 garden('stands',7290,1632,58,622);
 road(7168,1496,66,1070);road(7168,2472,1360,60);
 point('east-entry','东区西侧连接口',7198,2510,-40);
+part('gym','north',[7320,2548,488,32],'gym',2);
 destination(body('gym',[7232,2580,1043,513],'gym',3,'综合体育馆'),true);
 road(8398,1424,78,1750);road(8420,3136,1700,62);
 ground(8320,3184,608,346,3);ground(8368,3200,494,300,1);
@@ -213,18 +226,20 @@ for(const x of [8500,8720])ground(x,3210,32,278,3);
 ground(8500,1536,1576,640,1);
 const [ax,ay,aw,ad]=rect('teach3',1);
 part('teach3','art-north',[ax,ay,aw,278],'art',6);
-part('teach3','art-neck',[ax+80,ay+278,aw-80,166],'art',6);
+part('teach3','art-neck',[ax+114,ay+278,aw-114,166],'art',6);
 body('teach3-a',[ax,ay+444,aw,ad-444],'art',6,'三教 A 座',{owner:'teach3'});
 for(let i=2;i<=5;i++){
- const name='BCDE'[i-2],box=rect('teach3',i);box[3]=i===5?box[3]:183;
+ const name='BCDE'[i-2],box=rect('teach3',i);if(i!==5)box[3]=1790-box[1];
  body('teach3-'+name,box,'wing',6,name+' 座',{owner:'teach3',noDoor:true})
 }
 body('teach3-main',[8930,1834,849,168],'teach3',6,'第三教学楼',{owner:'teach3'});
-body('teach3-link',[8844,1874,86,68],'link',2,'',{owner:'teach3',bridge:true,noDoor:true});
+part('teach3','link',[8844,1840,86,59],'gallery',2,{bridge:true});
 ground(8852,1428,68,1020,3);
-point('teach3','第三教学楼',9354,2054,-109);point('arcade','三教连廊',8884,2010,-58);
-for(const x of [8964,9154,9550,9730])lamp(x,2030);
-for(const x of [8992,9184,9434,9598])flowers(x,2020,100);
+point('teach3','第三教学楼',9354,2054,-109);point('arcade','三教连廊',8884,2001,-58);
+point('west-gallery','一教西柱廊',4246,2720,-60,false);
+point('east-gallery','一教东柱廊',4798,2720,-60,false);
+for(const x of [8964,9154,9582,9730])lamp(x,2030);
+for(const x of [8982,9184,9434,9602])flowers(x,2020,x===8982?38:x===9434?60:100);
 for(const x of [9016,9152,9554])prop('bench',x,2094);
 for(const x of [9210,9414]){flowers(x,2100,84);lamp(x+42,2088)}
 for(const x of [9168,9556])tree(x,2025,3);
@@ -235,12 +250,15 @@ part('teach4','east',[9890,2290,74,100],'white',4);
 body('museum',[9628,2290,118,200],'white',4,'',{noDoor:true});
 point('teach4','第四教学楼',9820,2330,-86);
 point('museum','文武校史馆（四教内）',9790,2412,-76,false);
-destination(body('east-lab',[10202,2246,360,122],'high',4,'高电压实验中心'),true);
+part('east-lab','north',[10202,2246,360,48],'high',4);
+part('east-lab','mid',[10238,2294,290,62],'high',4);
+destination(body('east-lab',[10290,2356,180,70],'high',4,'高电压实验中心'),true);
 ground(10210,2140,380,322,3);
 // 图书馆主楼、东侧低翼和西侧门厅。长台阶从西往东逐步升高。
 part('library-east','wing',[9745,2770,298,89],'white',3);
 body('library-east',rect('libraryMain'),'library',5,'东区图书馆',{noDoor:true});
-part('library-east','entry',[9150,2646,76,168],'portico',4);
+const libraryEntry=part('library-east','entry',[9150,2646,76,168],'portico',4);
+libraryEntry.colliders=[{x:9198,y:2646,w:28,h:168},{x:9150,y:2646,w:48,h:28},{x:9150,y:2778,w:48,h:36}];
 ground(8990,2500,1096,626,1);garden('stairs',8994,2666,167,138);
 point('east-library','东区图书馆',9072,2730,-44);
 point('east-library-front','东图南侧广场',9486,2966,-166,false);
@@ -321,6 +339,53 @@ export function water(x,y){
  if(core.lakeSdf(x-DX,y-DY)<6&&!isOnBridgeDeck(x,y))return true;
  return ponds.some(p=>Math.abs(x-p.x)<p.rx+6&&((x-p.x)/(p.rx+5))**2+((y-p.y)/(p.ry+4))**2<1)
 }
+// 旧版 v17 开口按底图坐标转正，在 v26 楼脚处分割实体。通道不覆盖树、花坛和柱子的碰撞。
+export const passages=[];
+function passage(name,x,y,w,h,top=y,extras={}){
+ passages.push({name,x,y,w,h,top,...extras});
+}
+function pierce(key,cx,width,start,end=Infinity){
+ const b=BUILDING_INSTANCES.find(a=>a.spriteKey===key);
+ const left=cx-width/2,right=cx+width/2;
+ if(end===Infinity)(b.openings??=[]).push({cx,width});
+ else b.court={x:left-b.x,y:start-b.y-135,w:width,h:end-start};
+ b.colliders=b.colliders.flatMap(r=>{
+   const a=Math.max(left,r.x),z=Math.min(right,r.x+r.w);
+   if(z<=a||r.y>=end||r.y+r.h<=start)return [r];
+   const pieces=[];
+   if(a>r.x)pieces.push({...r,w:a-r.x});
+   if(z<r.x+r.w)pieces.push({...r,x:z,w:r.x+r.w-z});
+   if(start>r.y)pieces.push({x:a,y:r.y,w:z-a,h:start-r.y});
+   if(end<r.y+r.h)pieces.push({x:a,y:end,w:z-a,h:r.y+r.h-end});
+   return pieces
+ });
+}
+for(const [k,x,start,width] of [['B',9054,1695,58],['C',9359,1778,52],['D',9531,1726,52]]){
+ pierce('teach3-'+k,x,width,start);
+ pierce('teach3-main',x,width,1834);
+ passage('三教 '+k+' 院贯通廊',x-width/2,start,width,2002-start);
+}
+pierce('teach3-art-north',8626,52,1765);
+passage('三教 A 院贯通廊',8600,1765,52,145);
+// 用户平面图中三教各座内部的小院。保留北墙，通廊南端或楼间路进出。
+for(const [k,x,y,w,end] of [['A',8600,1712,108,1814],['B',9025,1695,82,1784],['C',9276,1706,96,1790],['D',9505,1700,110,1788]]){
+ const name='三教 '+k+' 院贯通廊';
+ pierce('teach3-'+(k==='A'?'art-north':k),x+w/2,w,y,end);
+ passage(name,x,y,w,end-y,y,{court:true})
+}
+passage('三教横廊',8880,1790,899,44,1790,{cross:true});
+passage('三教 B、C 座之间',9122,1630,46,160,1618);
+passage('三教 C、D 座之间',9372,1630,95,160,1618);
+passage('东图西门厅',9150,2674,48,104);
+for(const b of BUILDING_INSTANCES.filter(b=>b.style==='gallery'||b.style==='porch')){
+ const x=b.x+8,y=b.y+b.h-13,w=b.w-16;
+ b.posts=b.style==='porch'?[8,42,w-42,w-8]:[5,22,w-22,w-5];
+ b.colliders=b.posts.map(u=>({x:x+u-4,y:y-9,w:8,h:9}));
+ b.sortY=y;
+ if(b.owner==='teach3')passage('三教 A 座连廊',x,1840,w,59,1760,{posts:b.posts});
+ if(b.owner==='teach1')passage(x<4528?'一教西柱廊':'一教东柱廊',x,2612,w,68,b.y+8,{posts:b.posts});
+ if(b.owner==='teach2')passage('二教门廊',x,1328,w,23);
+}
 const map=new Map();
 function add(b){
  for(let i=(b.x-8)>>6;i<=(b.x+b.w+8)>>6;i++)for(let j=(b.y-8)>>6;j<=(b.y+b.h+8)>>6;j++){
@@ -337,7 +402,6 @@ for(let i=PROP_PLACEMENTS.length-1;i>=0;i--){
 }
 export function isWalkable(x,y){
  if(!inside(x,y)||water(x,y))return false;
- if(inPassage(x,y))return true;
  const near=map.get((x>>6)+(y>>6)*256);
  return !near||!near.some(r=>x+5>r.x&&x-5<r.x+r.w&&y+3>r.y&&y-3<r.y+r.h)
 }
@@ -368,6 +432,7 @@ for(let y=32;y<WORLD_H;y+=58)for(let x=20;x<WORLD_W;x+=55){
 const kept=[];
 for(const t of TREE_PLACEMENTS){
  const {x,y}=t;
+ if(y>2480&&y<2830&&[4246,4798].some(cx=>Math.abs(x-cx)<54))continue;
  if(x>8280&&x<8948&&y>3174&&y<3544&&((Math.abs(x-8614)<175&&y>3255)||y>=3300))continue;
  if((tile(x,y)===4&&!(Math.abs(x-8614)<66&&y>=3190&&y<=3240))||water(x,y)||pinned.some(p=>Math.abs(x-p.spawn.x)<28&&Math.abs(y-p.spawn.y)<35))continue;
  if(x>DX+890&&x<DX+1250&&y>DY+1450&&y<DY+1850)continue;

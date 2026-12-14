@@ -10,9 +10,10 @@ import {music} from './music.js';
 import {activities} from './activities.js';
 import {architecture,enlargeWing,extension} from './architecture.js';
 import {localLake as lakeSdf} from './water.js';
-import {academic,arcade,enrich} from './scenery.js';
+import {academic,teachingHalls,enrich} from './scenery.js';
+import {visiblePassages,floorView,drawGallery,doorways} from './passages.js';
 import {setupMap,avatars} from './overview.js';
-import {buildTileSet,buildPlazaMedallion,buildStreetProps} from './tiles_props.js';
+import {buildTileSet,buildStreetProps} from './tiles_props.js';
 
 const grid=buildWestCoreGrid();
 
@@ -254,7 +255,6 @@ async function boot() {
     chemistry: academic('chemistry'),
     'sports-center':academic('sports-center'),
   };
-  arcade(teach1Pack);
   const bridgeImages = { summer: bridgeSummer, winter: bridgeWinter };
   enlargeWing(wingWestPack,false);enlargeWing(wingEastPack,true);
   const treeImages={summer:{},winter:{}},treeMetaResp=TREES;
@@ -262,7 +262,12 @@ async function boot() {
     const [a,b]=await Promise.all([loadImage('./assets/sprites/'+t.file),loadImage('./assets/sprites/winter_'+t.file)]);
     treeImages.summer[k]=a;treeImages.winter[k]=b
   }));
-  for(const b of BUILDING_INSTANCES)if(!buildingPacks[b.spriteKey])buildingPacks[b.spriteKey]=b.style==='gate'?gateArt(b):b.source?extension(b,buildingPacks[b.source]):architecture(b);
+  for(const b of BUILDING_INSTANCES){
+    if(buildingPacks[b.spriteKey])continue;
+    const pack=buildingPacks[b.spriteKey]=b.posts?drawGallery(b):b.style==='gate'?gateArt(b):b.source?extension(b,buildingPacks[b.source]):architecture(b);
+    if(b.openings)doorways(b,pack)
+  }
+  teachingHalls(teach1Pack,teach2Pack);
   // 只读每栋楼的透明度。遮挡提示不改动立面、阴影和发光层。
   const opacity=new Map();
   for(const [key,p] of Object.entries(buildingPacks)){
@@ -274,7 +279,6 @@ async function boot() {
     opacity.set(key,alpha)
   }
   const tileSets = { summer: buildTileSet(false), winter: buildTileSet(true) };
-  const medallions = { summer: buildPlazaMedallion(false), winter: buildPlazaMedallion(true) };
   const propSets = { summer: buildStreetProps(false), winter: buildStreetProps(true) };
   const playerSprites = avatars();
   const cue=music();
@@ -322,7 +326,7 @@ async function boot() {
     drawTennisCourts(gctx, isWinter);
     drawBasketballCourts(gctx, isWinter);
 
-    enrich(gctx,grid,isWinter,isWinter?medallions.winter:medallions.summer,hash);
+    enrich(gctx,grid,isWinter,hash);
     gctx.save();
     gctx.translate(304,464);
     // Pre-bake Sea of Stars organic multi-lobe Xin Garden emerald lake at 1x1 pixel resolution!
@@ -700,7 +704,11 @@ async function boot() {
       state.activeLandmark = curZoneId;
       syncHud();
     }
-    const curZoneLabel = LANDMARKS[curZoneId].label;
+    const visible=visiblePassages(state.player);
+    const passage=visible.findLast(p=>state.player.x>=p.x&&state.player.x<p.x+p.w&&
+      state.player.y>=p.top&&state.player.y<p.y+p.h);
+    state.passage=passage?.name??null;
+    const curZoneLabel = state.passage||LANDMARKS[curZoneId].label;
     if (zoneEl && zoneEl.textContent !== curZoneLabel) {
       zoneEl.textContent = curZoneLabel;
       document.querySelector('.location small').textContent='东电谷 · '+(curZoneId==='outer-street'?'校外':regions[regionAt(state.player.x)][4]);
@@ -839,8 +847,9 @@ async function boot() {
       if (Math.abs(u) < 1) bridgeLift = Math.round(8.5 * (1 - u * u));
     }
     drawables.push({
-      sortY: state.player.y,
+      sortY: passage?Infinity:state.player.y,
       draw() {
+        for(const lane of visible)floorView(ctx,lane,camX0,camY0,visible);
         const frames = playerSprites[state.player.dir];
         const fIdx = state.player.moving ? (Math.floor(state.player.walkPhase) & 3) : 0;
         ctx.drawImage(frames[fIdx], Math.round(state.player.x - 12 - camX0), Math.round(state.player.y - 30 - bridgeLift - camY0));
@@ -849,13 +858,11 @@ async function boot() {
 
     drawables.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawables) item.draw();
-    state.covered=covered;
-    if(covered){
+    state.covered=covered&&!passage;
+    if(state.covered){
       const x=Math.round(state.player.x-camX0),y=Math.round(state.player.y-camY0);
-      const frame=playerSprites[state.player.dir][Math.floor(state.player.walkPhase)&3];
-      ctx.fillStyle='#332132d9';ctx.fillRect(x-9,y-29,18,28);
-      ctx.drawImage(frame,x-12,y-30);
-      ctx.fillStyle='#fff2a7';ctx.fillRect(x-4,y-36,9,2);ctx.fillRect(x-2,y-34,5,2);ctx.fillRect(x,y-32,1,2)
+      ctx.fillStyle='#332132';ctx.fillRect(x-6,y-10,13,5);ctx.fillRect(x-4,y-5,9,3);ctx.fillRect(x-2,y-2,5,2);
+      ctx.fillStyle='#ffe69a';ctx.fillRect(x-4,y-9,9,3);ctx.fillRect(x-2,y-6,5,2);ctx.fillRect(x,y-4,1,2)
     }
 
     // 5. Atmosphere & Eastward Filmic Lighting Layer
@@ -927,6 +934,14 @@ async function boot() {
           punchLight(pl.x, pl.y, isNight ? pl.r : Math.round(pl.r * 0.72), isNight ? 'rgba(255, 192, 86, 0.92)' : 'rgba(255, 206, 126, 0.54)');
         }
       }
+      for(const lane of visible){
+        const across=lane.w>lane.y+lane.h-lane.top+30;
+        const length=across?lane.w:lane.y+lane.h-lane.top;
+        for(let t=18;t<length;t+=64){
+          punchLight(lane.x+(across?t:lane.w/2),lane.top+(across?8:t)-12,56,
+            isNight?'rgba(255,195,104,.60)':'rgba(255,190,120,.25)')
+        }
+      }
       punchLight(state.player.x, state.player.y - 6, isNight ? 46 : 24, isNight ? 'rgba(255, 216, 152, 0.52)' : 'rgba(255, 214, 140, 0.16)');
 
       ctx.save();
@@ -937,6 +952,11 @@ async function boot() {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = isNight ? 1.0 : 0.68;
+      for(const passage of visible){
+        ctx.beginPath();ctx.rect(0,0,viewW,viewH);
+        ctx.rect(passage.x-camX0,passage.top-camY0-30,passage.w,passage.y+passage.h-passage.top+30);
+        ctx.clip('evenodd')
+      }
       for (const b of BUILDING_INSTANCES) {
         const pack = buildingPacks[b.spriteKey];
         const sx = b.x - camX0;

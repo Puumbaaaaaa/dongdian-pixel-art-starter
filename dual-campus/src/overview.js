@@ -64,6 +64,8 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  const pts=Object.values(LANDMARKS);
  const names={teach1:'一教',teach2:'二教',teach3:'三教',teach4:'四教',canteen3:'三食堂 大学生活动中心',canteen4:'四食堂',canteen2:'二食堂',library:'西图 老图','east-library':'东图 新图',court:'三合院',kuaikeda:'快递站',arcade:'三教通道', 'student-service':'学生生活指导中心'};
  Object.assign(names,{
+   'wing-w':'西石头楼 西石楼','wing-e':'东石头楼 东石楼','court':'三合院 石头楼群','arcade':'三教通道 三教架空连廊',
+   'west-gallery':'第一教学楼 一教西连廊','east-gallery':'第一教学楼 一教东连廊',
    'west-south':'老校区大门 老校区校门','east-south':'新校区大门 新校区校门',
    'west-field-entry':'西区体育场入口 老校区体育场','east-field-entry':'东区体育场入口 新校区体育场',
    'xin-garden':'芯园钓鱼 垂钓','west-track':'百米跑 冲刺','east-track':'百米跑 冲刺'

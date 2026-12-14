@@ -33,7 +33,19 @@ export function finish({b,c,r,oval,sign,ink,edge,trim,dark,wall,roof,light,snow,
      r(8,base-6,w-16,6,dark)
    }
  }
- if(s==='library'){
+ if(s==='tower2'){
+   clean(mid-26,top+3,52,base-top-5);
+   pane(mid-25,top+4,50,base-top-7,10);
+   if(!glow){
+     for(let y=base-21;y>top;y-=20)r(mid-25,y,50,2,'#d1d3cf');
+     for(let x=-69;x<70;x++){
+       const y=36-Math.round(26*Math.sqrt(1-(x/70)**2));
+       if(x%10===0)r(mid+x,y,2,40-y,'#d8dadd');
+       r(mid+x,y,1,4,ink);r(mid+x,y,1,2,edge)
+     }
+     for(const x of [mid-92,mid+68]){r(x,23,24,23,dark);r(x+1,23,22,20,edge);r(x+3,28,18,12,'#506c82')}
+   }
+ }else if(s==='library'){
    face();
    if(!glow){
      r(14,top+5,w-28,base-top-5,'#c5ba99');

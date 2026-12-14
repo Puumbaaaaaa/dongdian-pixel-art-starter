@@ -4,7 +4,7 @@ import {finish} from './facades.js';
 function sheet(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 export function extension(b,original){
  const specs={
-  teach1_main:[23,46,80,224,22],
+  teach1_main:[23,46,80,150,22],
   teach2_main:[24,53,102,222,19],
   computer_bldg:[14,40,74,168,22],
   west_library:[82,22,72,196,11]
@@ -34,17 +34,41 @@ export function extension(b,original){
  return out
 }
 export function enlargeWing(pack,east){
- // 在原图中增加两个窗跨和一层楼，保留原窗户的像素密度。
+ // 沿屋脊两旁补五个完整窗跨，屋脊和侧门各保留一次。
  for(const key of Object.keys(pack)){
-  const src=pack[key],dst=sheet(182,336),ctx=dst.getContext('2d');
-  const pivot=east?66:50;
+  const src=pack[key],dst=sheet(263,336),ctx=dst.getContext('2d');
+  const left=east?64:48,right=left+16;
   let tx=0;
-  for(const [sx,w] of [[0,pivot],[pivot-27,27],[pivot,27],[pivot,128-pivot]]){
+  for(const [sx,w] of [[0,left],...Array(east?3:2).fill([left-27,27]),[left,16],
+                       ...Array(east?2:3).fill([right,27]),[right,128-right]]){
    let ty=0;
    for(const [sy,h] of [[0,59],[29,30],[39,30],[59,114],[140,33],[170,3],[173,67]]){
     ctx.drawImage(src,sx,sy,w,h,tx,ty,w,h);ty+=h
    }
    tx+=w
+  }
+  // 校友会照片和 12 月 8 日俯拍里，中段横跨两侧屋面，入口朝向院心。
+  if(key!=='shadow'){
+    const r=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+    const x=east?24:8,cap=key==='winter'?'#f4fbff':'#b9b3a7';
+    ctx.clearRect(x,51,231,80);
+    if(key!=='glow'){
+      r(x,51,231,80,'#453e41');r(x+1,52,229,51,key==='winter'?'#d5e0ea':'#777576');
+      for(let j=0;j<8;j++)r(x+2,54+j*6,226,1,'#39313c36');
+      for(let j=0;j<2;j++)r(x+j*227,52,3,51,cap);
+      r(x,51,231,3,cap);r(x+3,54,225,4,'#24213666');r(x+1,105,229,25,'#817a70');
+      r(x-1,102,233,3,cap);r(x,105,231,4,'#382f39aa');r(x+2,131,229,10,'#241d2c70');
+      for(let i=0;i<5;i++)r(x+2,109+i*4,227,1,'#504a4644');
+      r(x,128,231,2,cap);
+      r(east?12:238,70,13,60,'#443d42');r(east?13:239,72,11,34,cap);
+      r(east?14:240,76,9,28,'#83786e');r(east?14:240,112,9,14,'#382f32')
+    }
+    for(let i=0;i<8;i++){
+      const u=x+12+i*27;
+      if(key==='glow'){if(i%3)r(u,111,14,13,'#ffce87a8');continue}
+      r(u-1,109,17,18,'#4d4242');r(u,110,15,15,'#272733');r(u+1,111,13,13,'#48535c');
+      r(u+2,112,2,11,'#788186');r(u+7,111,1,14,'#26232e');r(u,115,15,1,'#282934');r(u-1,125,17,1,cap)
+    }
   }
   pack[key]=dst
  }
@@ -56,6 +80,8 @@ const bricks=[
  ['#d8c9ac','#8b6b53','#ffe3b6','#ad9983','#e6c599']
 ];
 const schemes={
+ granite:['#736c61','#47434a','#b9a98f','#665a51','#cab493'],
+ tower2:['#e3dfd2','#7d7c80','#f9f1dc','#73707a','#f3e8d7'],
  art:['#9f7250','#654b40','#c0916c','#626572','#ad8364'],
  teach3:['#c49c73','#80664d','#f2daac','#a2a4a8','#d9bb90'],
  wing:['#bd9670','#795a45','#e9c396','#60616a','#efcb9c'],
@@ -276,12 +302,20 @@ export function architecture(b){
          r(a-8,base-60,port*2+16,21,isLib?'#614336':'#224155');
          r(a-8,base-60,port*2+16,1,'#f3d095');r(a-8,base-39,port*2+16,1,'#c89f71');
          c.font='bold 14px "Microsoft YaHei",sans-serif';c.textAlign='center';
-         c.fillStyle='#ffe1a0';c.fillText(Array.from(b.name).join(' '),mid,base-44);
+         c.fillStyle='#ffe1a0';c.fillText(Array.from(b.name).join(' '),mid,base-(isTeach?48:44));
          for(const x of [mid-59,mid+54]){r(x,base-26,6,25,trim);r(x,base-26,2,25,edge)}
        }
      }
    }else if(!glow&&b.name&&!b.name.includes('公寓')&&!b.bridge)sign(mid,base-30,b.name);
    finish({b,c,r,oval,sign,ink,edge,trim,dark,wall,roof,light,snow,glow,base,top,mid,w,h,n,s});
+   if(b.court&&!glow){
+     const {x,y,w:a,h:d}=b.court;
+     r(x-2,y-2,a+4,d+4,edge);r(x,y,a,d,ink);r(x+3,y+3,a-6,d-6,dark);
+     for(let v=y+6;v<y+d-20;v+=16)for(let u=x+8;u<x+a-12;u+=13){
+       r(u,v,8,11,ink);r(u+1,v+1,6,8,'#476471');r(u,v+11,9,1,trim)
+     }
+     r(x+3,y+d-16,a-6,13,'#574d4c');r(x+4,y+d-13,a-8,10,'#938676')
+   }
    if(!glow&&s==='teach3'){
      for(let x of [20,w-32]){r(x,18,12,top-27,'#302a382b');r(x,18,2,top-28,edge)}
      r(14,top-14,w-28,3,'#3a384c66');r(14,top-17,w-28,3,edge)

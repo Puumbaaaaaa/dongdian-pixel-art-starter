@@ -5,18 +5,20 @@ import {NAMES} from './src/catalog.js';
 import {BUILDING_INSTANCES as buildings} from './src/world.js';
 const image=p=>'data:image/png;base64,'+fs.readFileSync(p).toString('base64');
 const [old,current]=process.argv.slice(2).map(image);
-const first=['teach3','library-east','gym','teach4','dorm11','dorm12','stone-main','teach1','teach2','electric'];
-const keys=[...new Set([...first,...Object.keys(NAMES)])];
+const first=['stone-main','stone-west','stone-east','teach1','teach2','teach3','library-east','gym','teach4','dorm11','dorm12','electric'];
+const extra={mechanical:['机械楼',680,827],transmission:['输变电运行试验中心',1042,749]};
+const keys=[...new Set([...first,...Object.keys(NAMES),...Object.keys(extra)])];
 function box(points,f){
  const xs=points.map(r=>r[0]),ys=points.map(r=>r[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
  return [(x+w/2)*f,(y+h/2)*f,Math.max(w,1.22*h,530)*f]
 }
 const entries=keys.map(id=>{
  const bodies=buildings.filter(b=>b.owner===id||b.id==='neepu-'+id);
- const a=box(rings[id].flat(),.5);
+ const a=extra[id]?[(extra[id][1]-60)*4,(extra[id][2]-240)*4,495]:box(rings[id].flat(),.5);
  a[1]-=32;
  const b=box(bodies.flatMap(b=>b.colliders.flatMap(r=>[[r.x,b.y],[r.x+r.w,r.y+r.h]])),1/3);
- return {name:NAMES[id],id,a,b}
+ if(id==='stone-main'){a[2]=850;a[1]+=122;b[2]=402;b[1]+=62}
+ return {name:NAMES[id]||extra[id][0],id,a,b}
 });
 const html=`<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>东电谷 · 楼栋对照</title>
 <style>
@@ -29,6 +31,7 @@ const entries=${JSON.stringify(entries)},$=s=>document.getElementById(s),sel=$('
 a.src="${old}";b.src="${current}";
 entries.forEach((e,i)=>sel.add(new Option(e.name,i)));
 const notes={teach3:'三教保留六块楼体与架空连廊，A 座西侧留出凹口。',teach4:'校史馆并入四教楼翼。',museum:'校史馆是四教内的功能区。',electric:'电动大楼保留内院和东侧屋顶采光带。','stone-main':'石头楼主楼采用同学的正交素材，左右配楼加宽并向内靠拢。','library-east':'东图保留西侧台阶门厅、主楼天窗、南面窗列与东侧低翼。',dorm11:'十一公寓由两个相向的楼体组成。',dorm12:'十二公寓南侧有连接段，北侧开口偏西。',gym:'体育馆采用暗红色屋面和连续玻璃带。','south-office':'学术中心、校医院和南侧附楼沿用旧版同一条建筑记录。'};
+Object.assign(notes,{teach1:'两侧低连廊可以穿行，主楼前留出入口。',teach2:'主楼在后，两院之间有玻璃中脊，前侧是低门厅。',teach3:'三教 A 座连廊、各院通道和楼后横廊可步行。',mechanical:'学校平面图补录。旧游戏没有单独列出机械楼，左侧显示相应位置。',transmission:'学校平面图补录。旧游戏没有单列此楼，左侧显示相应位置。'});
 function draw(canvas,img,[x,y,size]){
  const c=canvas.getContext('2d'),w=size*Number($('range').value)/100,h=w*canvas.height/canvas.width;
  c.fillStyle='#283e36';c.fillRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;

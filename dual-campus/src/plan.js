@@ -95,10 +95,10 @@ export const BUILDING_INSTANCES = [
   },
 
   ...[false,true].map(east=>{
-    const x=east?1260:704,side=east?'east':'west';
-    return {id:'neepu-stone-'+side,spriteKey:'stone_wing_'+side,name: '石头楼群·'+(east?'东':'西')+'配楼',x,y:996,sortY:1318,
-       colliders:[{x:x+(east?28:10),y:1070,w:144,h:246},{x:x+(east?14:154),y:1120,w:14,h:46}],
-       porchLights:[{x:x+(east?14:168),y:1140,r:68}]}
+    const x=east?1177:704,side=east?'east':'west';
+    return {id:'neepu-stone-'+side,spriteKey:'stone_wing_'+side,name: '石头楼群·'+(east?'东':'西')+'配楼',x,y:914,sortY:1236,
+       colliders:[{x:x+(east?28:10),y:988,w:225,h:246},{x:x+(east?14:235),y:1038,w:14,h:46}],
+       porchLights:[{x:x+(east?14:249),y:1058,r:68}]}
   }),
   {
     "id": "neepu-teach2",
@@ -185,7 +185,7 @@ export const BUILDING_INSTANCES = [
     "spriteKey": "teach1_main",
     "name": "第一教学楼",
     "x": 832,
-    "y": 1504,
+    "y": 1432,
     "sortY": 1724,
     "colliders": [
       {
@@ -320,29 +320,10 @@ export const BUILDING_INSTANCES = [
     ]
   }
 ];
-export const passages = [
-  {
-    "id": "teach1-west-arcade",
-    "source": [
-      -417,
-      1124
-    ],
-    "x": 930,
-    "y": 1719
-  },
-  {
-    "id": "teach1-east-arcade",
-    "source": [
-      555,
-      1174
-    ],
-    "x": 1214,
-    "y": 1719
-  }
-];
+
 
 function newHall(key,name,x,y,w,h){
  return {id:'neepu-'+key,spriteKey:key,name,x,y,sortY:y+h-13,
    colliders:[{x:x+10,y:y+h-92,w:w-20,h:80}],porchLights:[{x:x+w/2,y:y+h-20,r:84}]}
 }
-BUILDING_INSTANCES.push(newHall('chemistry','化学楼',128,1088,384,192),newHall('sports-center','信息中心',1592,384,336,160));
+BUILDING_INSTANCES.push(newHall('chemistry','化学楼',128,1038,384,242),newHall('sports-center','信息中心',1592,384,336,160));

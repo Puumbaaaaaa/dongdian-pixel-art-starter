@@ -1,4 +1,3 @@
-import {BUILDING_INSTANCES,passages} from './plan.js';
 import {localLake} from './water.js';
 
 export const WORLD_COLS=156,WORLD_ROWS=128,WORLD_W=2496,WORLD_H=2048;
@@ -6,7 +5,6 @@ export const TENNIS_COURT_RECT={x:96,y:704,w:144,h:240},BASKETBALL_COURT_RECT={x
 export const lakeSdf=(x,y)=>localLake(x-304,y-464);
 export const BRIDGE_INSTANCE={x:1600,y:848,w:112,h:64};
 export const isOnBridgeDeck=(x,y)=>x>=1588&&x<=1724&&y>=870&&y<=889;
-export const inPassage=(x,y)=>y>=1560&&y<=1740&&passages.some(p=>Math.abs(p.x-x)<=15);
 const points=[
  ['stone-plaza','石头楼',1072,997,-65],['teach2','第二教学楼',1072,376,-90],
  ['xin-garden','芯园',1656,880,-8],['teach1','第一教学楼',1072,1792,-90],
@@ -39,19 +37,15 @@ function plaza(cx,y,r){
  pair('planter',r-28,y+12,cx);if(!short)pair('bench',r-24,y+98,cx);
  prop('noticeboard',cx-r,y+52);prop('bikerack',cx+r,y+58);
 }
-pair('streetlamp',108,948);prop('noticeboard',916,970);prop('bikerack',1220,968);pair('bench',147,1024);plaza(1072,1776,234);plaza(2160,918,174);plaza(1952,1330,158);
+pair('streetlamp',108,948);plaza(1072,1776,234);plaza(2160,918,174);plaza(1952,1330,158);
 plaza(320,1312,188);
 for(const s of [-1,1]){
  bed(1072+s*184-34,906,68,20);
- bed(1072+s*84-30,1038,60,19)
 }
-prop('sculpture',924,1110);prop('bench',1220,1110);
 for(const s of [-1,1]){
  const X=d=>1072+s*d;
- for(const y of [1144,1256]){
-   bed(X(123)-38,y,80,30);
-   prop('streetlamp',X(160),y+12)
- }
+ bed(X(80)-24,1256,48,22);
+ for(const y of [1006,1182,1268])prop('streetlamp',X(112),y);
  prop('bench',X(90),1310);
  for(const y of [814,910,976])tree(X(252),y,y===910?'pine':'elm');
  for(const y of [756,834,936])tree(X(328),y,'poplar');
@@ -104,7 +98,7 @@ export function buildWestCoreGrid(){
  fill(3,42,32,21,3);fill(0,63,43,3,3);
  fill(15,42,3,34,3);fill(19,82,3,46,3);
  frame(49,105,36,16);
- for(const x of [57,74])fill(x,94,3,17,3);
+ for(const x of [48,82])fill(x,94,3,18,3);
  for(const x of [36,92]){
   fill(x,0,5,128,3);fill(x+1,0,3,128,4)
  }

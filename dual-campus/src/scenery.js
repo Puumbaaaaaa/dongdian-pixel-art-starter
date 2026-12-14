@@ -1,9 +1,8 @@
 import {BEDS,WORLD_COLS,WORLD_ROWS} from './core.js';
-import {passages} from './plan.js';
 
 const canvas=(w,h)=>{let a=document.createElement('canvas');a.width=w;a.height=h;return a};
 export function academic(key){
- const tech=key==='sports-center',w=tech?336:384,h=tech?160:192;
+ const tech=key==='sports-center',w=tech?336:384,h=tech?160:242;
  const pack={};
  for(const type of ['body','winter','glow','shadow']){
    const img=pack[type]=canvas(w,h),c=img.getContext('2d'),snow=type==='winter',glow=type==='glow';
@@ -37,7 +36,7 @@ export function academic(key){
      }
      if(!glow)for(const k of [x+2,x+width-6]){rect(k,y+r,5,bottom-y-r,shadow);rect(k,y+r,3,bottom-y-r,rim)}
    }
-   section(10,22,w-20,h-17,tech?3:4,false);section(w/2-44,6,88,h-10,tech?3:4,true);
+   section(10,22,w-20,h-17,tech?3:6,false);section(w/2-44,6,88,h-10,tech?3:6,true);
    if(tech){
      c.clearRect(w/2-39,36,78,h-69);
      if(!glow){
@@ -58,28 +57,39 @@ export function academic(key){
  return pack
 }
 
-export function arcade(pack){
- for(const k of ['body','winter','glow']){
-   const src=pack[k],img=canvas(src.width,src.height),c=img.getContext('2d');c.drawImage(src,0,0);
-   for(const p of passages){
-     const x=p.x-832,y=190;
-     c.clearRect(x-20,y,40,66);
-     if(k==='glow'){c.fillStyle='#ffd36e';for(let a of [-17,14])c.fillRect(x+a,y+8,3,5);continue}
-     c.fillStyle='#3f3942';c.fillRect(x-21,y,42,35);c.fillStyle='#73665b';c.fillRect(x-16,y+16,32,19);
-     for(let j=0;j<7;j++){c.fillStyle=['#49404a','#574f56','#75696a','#897c75','#a39384','#b8a898','#cdbba5'][j];c.fillRect(x-16,y+12+j*5,32,5)}
-     for(let j=0;j<3;j++){
-       c.fillStyle='#433844';c.fillRect(x-16+j*2,y,2,36-j*5);c.fillRect(x+14-j*2,y,2,36-j*5);
-       c.fillStyle='#9d8261';c.fillRect(x-16+j*2,y+2,2,30-j*6);c.fillRect(x+14-j*2,y+2,2,30-j*6)
+// 按 48960780/f 和 48960784/f 分开处理高主楼与低门厅，四层贴图同步。
+export function teachingHalls(first,second){
+ for(const k of ['body','winter','glow','shadow']){
+   const src=first[k],w=src.width,out=first[k]=canvas(w,src.height+72),c=out.getContext('2d');
+   c.drawImage(src,0,0,w,112,0,0,w,112);
+   for(let j=0;j<3;j++)c.drawImage(src,0,112,w,24,0,112+j*24,w,24);
+   c.drawImage(src,0,112,w,src.height-112,0,184,w,src.height-112);
+   if(k==='body'||k==='winter'){
+     c.textAlign='center';c.font='bold 20px "Microsoft YaHei",sans-serif';
+     for(const [j,t] of [...'东北电力大学'].entries()){
+       const x=w/2+(j-2.5)*29;
+       c.fillStyle='#50444a';c.fillRect(x-1,19,3,10);c.fillText(t,x+1,24);
+       c.fillStyle='#ca3d32';c.fillText(t,x,22)
      }
-     for(let j=0;j<4;j++){c.fillStyle='#564b4555';c.fillRect(x-14,y+26+j*6,28,1);c.fillRect(x-7+j*5,y+26+j*6,1,6)}
-     for(const a of [-22,16]){c.fillStyle='#746159';c.fillRect(x+a,y,7,38);c.fillStyle='#efdbb9';c.fillRect(x+a,y,4,37);c.fillStyle='#ffc773';c.fillRect(x+a+1,y+9,3,5);c.fillStyle="#544955";c.fillRect(x+a-1,y+34,9,4);c.fillStyle="#d7bf98";c.fillRect(x+a-1,y+32,9,3)}
-     c.fillStyle='#6b5960';c.fillRect(x-25,y-5,50,6);c.fillStyle=k==='winter'?'#f2fbff':'#e4cfaa';c.fillRect(x-25,y-6,50,3)
    }
-   pack[k]=img
+   const old=second[k],h=old.height,base=second[k]=canvas(old.width,h),d=base.getContext('2d');
+   d.drawImage(old,0,158,old.width,h-158,0,158,old.width,h-158);
+   if(k==='shadow')continue;
+   if(k!=='glow'){
+     const r=(x,y,a,b,col)=>{d.fillStyle=col;d.fillRect(x,y,a,b)};
+     r(16,52,416,108,'#514f5a');r(18,54,412,101,k==='winter'?'#d3e1e8':'#928880');
+     for(let y=59;y<152;y+=6)r(20,y,408,1,'#30273744');
+     r(16,52,416,4,'#eae2d5');r(16,154,416,4,'#faf1db');
+     for(let i=0;i<69;i++){
+       const a=18+(i*.64|0);
+       r(224-a,85+i,a*2,1,'#33495c');r(227-a,85+i,a*2-6,1,i%12<2?'#a9babe':'#567789');
+       for(let j=-2;j<=2;j++)r(224+Math.round(a*j/3),85+i,2,1,'#b4c3c4')
+     }
+   }else d.clearRect(0,0,old.width,159);
  }
 }
 
-export function enrich(c,grid,snow,medallion,hash){
+export function enrich(c,grid,snow,hash){
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
  const white=snow?'#edf8ff':'#fff2d5',curb=snow?'#92aabe':'#746861';
  for(let j=1;j<WORLD_ROWS-1;j++)for(let i=1;i<WORLD_COLS-1;i++){
@@ -105,11 +115,15 @@ export function enrich(c,grid,snow,medallion,hash){
    for(let x=8;x<2496;x+=48)rect(x,y+39,19,2,'#e8d59787');
    for(const x of [264,692,1072,1412,1928,2160])for(let i=0;i<7;i++)rect(x-28,y+6+i*10,56,5,'#f7eed6bb')
  }
- for(let i=0;i<4;i++){
-   const y=1052+i*40;
-   for(const x of [856,1288])rect(x,y,2,37,'#75604a55')
+ // 三合院航拍中是方形铺地和一圈浅石边带，中心留空。
+ rect(977,976,190,254,white);rect(980,979,184,248,curb);
+ for(let j=0;j<20;j++)for(let i=0;i<15;i++){
+   const x=982+i*12,y=981+j*12;
+   rect(x,y,12,12,snow?'#d4e2ea':['#b8aa99','#bbae9e','#b4a798','#baaa99'][hash(i,j)%4]);
+   rect(x,y,12,1,'#796a622e');rect(x,y,1,12,'#fff7e12b')
  }
- c.drawImage(medallion,1016,1056);
+ rect(1054,1083,36,36,white);rect(1055,1084,34,34,snow?'#dae5f0':'#c9bdab');
+ rect(1071,1084,1,34,'#81756477');rect(1055,1100,34,1,'#81756477');
  for(const {x,y,w,h} of BEDS){
    rect(x+3,y+4,w,h,'#18224850');rect(x,y,w,h,curb);rect(x+1,y,w-2,h-4,white);
    rect(x+4,y+3,w-8,h-10,snow?'#a5bacf':'#314934');
