@@ -1,0 +1,25 @@
+{
+  "id": "B144",
+  "name": "石头楼群·主楼",
+  "canvas_px": [
+    384,
+    208
+  ],
+  "building_px": [
+    352,
+    178
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    24,
+    13
+  ],
+  "origin_offset_px": [
+    16,
+    14
+  ],
+  "baseline_y_px": 192,
+  "glow_pixels": 6730,
+  "winter_snow_pixels": 11394,
+  "opaque_pixels": 46892
+}

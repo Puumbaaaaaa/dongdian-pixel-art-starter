@@ -1,0 +1,17 @@
+{
+  "id": "xin_pavilion",
+  "name": "芯园·八角水榭亭",
+  "canvas_px": [
+    96,
+    112
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    6,
+    7
+  ],
+  "baseline_y_px": 102,
+  "glow_pixels": 1467,
+  "winter_snow_pixels": 2109,
+  "opaque_pixels": 4621
+}

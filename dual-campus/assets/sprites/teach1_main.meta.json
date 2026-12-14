@@ -1,0 +1,17 @@
+{
+  "id": "teach1_main",
+  "name": "第一教学楼",
+  "canvas_px": [
+    480,
+    256
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    30,
+    16
+  ],
+  "baseline_y_px": 244,
+  "glow_pixels": 17656,
+  "winter_snow_pixels": 17474,
+  "opaque_pixels": 87443
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>东电谷 · 双校区漫游</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#50301f;--light:#fff2c8;--line:#9f5829;--edge:#442b24;--gold:#edaf60}
+body{margin:0;overflow:hidden;background:#486949;color:var(--ink);font:600 15px "Microsoft YaHei",sans-serif;user-select:none}
+#game-canvas{position:absolute;inset:0;image-rendering:pixelated;touch-action:none}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #00aab8}
+button:hover{filter:brightness(1.09)}
+.frame,dialog{border:3px solid var(--edge);box-shadow:inset 0 2px #ffd893,inset 0 -3px #af572a,0 4px #30211954;background:#e8984f;padding:5px;border-radius:6px}
+.paper,nav button,.tools button,.zoom{background:#ffecbb;box-shadow:inset 0 2px #fff7dc,inset 0 -2px #dca05f;border:2px solid #864627;border-radius:3px}
+.hud{position:fixed;z-index:1;display:flex;align-items:center;gap:4px}
+.location{left:18px;top:18px}.location .paper{display:flex;align-items:center;gap:10px;padding:7px 14px 8px 10px}
+.location small{display:block;color:#91512e;font-size:11px;letter-spacing:3px;margin-bottom:2px}
+#hud-zone{font-size:18px;letter-spacing:2px}
+svg{display:block;width:22px;height:22px;shape-rendering:crispEdges}
+.location svg{width:39px;height:39px}
+nav{right:18px;top:18px}
+nav button,.tools button,.zoom{height:39px;min-width:40px;padding:0 10px}
+nav button.active,.tools button.active,.chart button.active{background:#985035;color:#fff4c7;box-shadow:inset 0 3px #6a3622,inset 0 -2px #c57942}
+.tools{bottom:19px;left:18px}
+.tools button{padding:0 8px}
+#map{padding:0 14px}
+.zoom{display:flex;align-items:center;padding:0}
+.zoom button{border:0;box-shadow:none;background:transparent;font-size:22px;min-width:32px}
+#hud-zoom-val{font-size:14px;min-width:24px;text-align:center}
+.tip{right:18px;bottom:19px;gap:12px;color:#fff4d6;background:#33251bc9;padding:9px 14px;font-size:13px;border-radius:4px}
+kbd{font:600 12px monospace;color:#ffe298}
+.clear .hud{display:none}.clear .tools{display:flex;opacity:.42}.clear .tools>:not(#hide){display:none}
+dialog{width:min(94vw,102vh,1150px);padding:7px;overflow:visible;max-height:none}
+dialog::backdrop{background:#182325b8}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;margin-bottom:5px}
+header button{font-size:23px;width:28px}header small{font-weight:500;color:#7d4929}
+.chart{position:relative;border:2px solid var(--edge)}
+#overview{display:block;width:100%}
+.chart button{position:absolute;transform:translate(-50%,0);background:#ffedc3;color:#523424;border:2px solid #593421;box-shadow:0 2px #52342466;padding:4px 9px;border-radius:4px;white-space:nowrap;font-size:clamp(11px,1.55vw,16px)}
+#here{position:absolute;width:14px;height:14px;border-radius:50%;background:#ea5035;box-shadow:0 0 0 2px #632e1e;border:3px solid #ffeabd;transform:translate(-50%,-100%);pointer-events:none}
+@media(max-width:840px),(max-height:520px){
+.hud{gap:2px}.frame{padding:3px;border-width:2px}.location{left:8px;top:8px}.location svg{width:25px;height:25px}
+.location .paper{padding:5px 7px;gap:4px}.location small,.tip,nav span,header small{display:none}
+#hud-zone{font-size:13px;letter-spacing:0}
+nav{top:8px;right:8px}nav button,.tools button,.zoom{min-width:32px;height:35px;padding:0 3px}.tools{bottom:10px;left:8px}
+.chart button{padding:2px 4px}dialog{padding:4px}
+}
+@media(max-width:480px){.chart button{font-size:10px;padding:2px}.chart button[data-landmark="xin-garden"]{transform:translate(-90%,0)}}
+
+#self{height:32px;width:24px;image-rendering:pixelated}
+#look{gap:2px}
+dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
+.tabs{display:flex;gap:5px;align-items:stretch;margin:6px 0}
+.tabs button,#query{color:var(--ink);background:#ffebbf;padding:7px 16px;border:2px solid #793f27;border-radius:4px;font:inherit}
+.tabs .on,#places button.active,#people button.active{color:#ffedcf;background:#87472c}
+#query{min-width:50px;width:190px;margin-left:auto;user-select:text}
+.mapbody{display:grid;grid-template-columns:minmax(0,1fr) 195px;align-items:center;gap:6px;background:#342b28;border:3px solid #603824;padding:4px}
+.chart{margin:auto;width:min(100%,calc(var(--ratio) * 69dvh));position:relative}
+.chart button{font-size:12px;padding:2px 6px}
+@media(min-width:701px){.mapbody:has(.chart[data-focus=all]) #places{height:min(69dvh,32vw,408px)}}
+#places{height:69dvh;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:3px}
+#places button{flex:none;justify-content:flex-start;text-align:left;padding:7px 10px;font-size:14px;border-bottom:1px solid #e3be84}
+#places button:hover,#people button:hover{background:#edb46d;color:#46281f}
+#closet{width:min(800px,95vw)}
+#people{display:grid;grid-template-columns:repeat(10,1fr);height:min(515px,67dvh);gap:4px;padding:6px;overflow:auto}
+#people button{flex-direction:column;font:600 12px monospace;background:#f3d5a1;padding:4px;border:1px solid #c99056;border-radius:3px}
+#people canvas{width:48px;height:68px;image-rendering:pixelated}
+#here{z-index:1}
+@media(max-width:940px){.chart button{font-size:10px;padding:2px}.chart:not([data-focus="all"]) button:not(.active){display:none}}
+@media(max-width:700px){
+#hud-zone{max-width:27vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tabs button,#query{font-size:12px;white-space:nowrap;padding:5px}
+#query{width:100px}
+.mapbody{display:flex;flex-direction:column}
+.chart{width:min(100%,calc(var(--ratio)*42dvh))}
+.chart button{display:none}
+#places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;height:31dvh}
+#places button{font-size:12px;padding:6px}
+#people{grid-template-columns:repeat(5,1fr)}
+#people canvas{height:56px;width:40px}
+#look{font-size:12px}#map{padding:0 6px}
+}
+</style></head>
+<body><canvas id="game-canvas" aria-label="东电谷双校区正交漫游"></canvas>
+<div class="hud frame location"><div class="paper"><svg viewBox="0 0 20 20"><path fill="#603528" d="M9 1h1v5H9zM6 5h7v2h4v2h2v2h-2v6h2v2H1v-2h2v-6H1V9h2V7h3z"/><path fill="#c7472b" d="M10 1h5v3h-5z"/><path fill="#657479" d="M4 8h12v1h2v1H2V9h2z"/><path fill="#d6a564" d="M4 11h12v6H4z"/><path fill="#f7d88b" d="M7 8h1V7h4v1h1v9H7z"/><path fill="#553126" d="M5 12h1v3H5zm9 0h1v3h-1zm-5 1h2v4H9zm0-4h2v2H9z"/></svg>
+<div><small>东电谷 · 西区</small><div id="hud-zone">载入中</div></div></div></div>
+<nav class="hud frame" aria-label="时段与天气">
+<button data-mode="day" aria-label="午后"><svg viewBox="0 0 16 16"><path fill="#ffb627" stroke="#924728" d="M6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/><path stroke="#ffcf37" stroke-width="2" d="M8 0v3m0 10v3M0 8h3m10 0h3M2 2l2 2m8 8 2 2m0-12-2 2m-8 8-2 2"/></svg><span>午后</span></button>
+<button data-mode="dusk" aria-label="黄昏"><svg viewBox="0 0 16 16"><path fill="#ed7340" stroke="#9b4932" d="M3 10V7h1V5h2V4h4v1h2v2h1v3z"/><path stroke="#ae5350" d="M0 11h16M2 13h12m-9 2h6"/><path stroke="#f09037" d="M8 0v3m-7 0 2 2m12-2-2 2"/></svg><span>黄昏</span></button>
+<button data-mode="night" aria-label="夜晚"><svg viewBox="0 0 16 16"><path stroke="#433456" fill="#7067a1" d="M9 1H6v1H4v2H2v3H1v3h1v2h2v2h6v-1h2v-2h2V9h-4V8H8V6H7V3h2z"/><path fill="#e79724" d="M12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg><span>夜晚</span></button>
+<button data-mode="snow" aria-label="大雪"><svg viewBox="0 0 16 16"><path fill="none" stroke="#528eb3" stroke-width="2" d="M8 0v16M1 4l14 8M1 12l14-8M5 2l3 3 3-3m0 12-3-3-3 3"/></svg><span>大雪</span></button>
+</nav>
+<div class="hud frame tools">
+<button id="map"><svg viewBox="0 0 16 16"><path stroke="#743f2d" fill="#b8c276" d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2z"/><path stroke="#53849b" stroke-width="2" d="M2 7h5v2h7"/><path stroke="#93552a" d="M6 1v12m4-10v12"/></svg>地图</button>
+<button id="look" aria-label="更换人物"><canvas id="self"></canvas>换人</button><div class="zoom"><button id="btn-zoom-out" aria-label="缩小">−</button><span id="hud-zoom-val"></span><button id="btn-zoom-in" aria-label="放大">+</button></div>
+<button id="btn-grid" aria-label="对齐网格" title="对齐网格"><svg viewBox="0 0 16 16"><path stroke="currentColor" fill="none" d="M2 2h12v12H2zM6 2v12m4-12v12M2 6h12M2 10h12"/></svg></button>
+<button id="hide" aria-label="隐藏或显示界面" title="隐藏界面 H"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2" d="M1 8l4-4h6l4 4-4 4H5z"/><path fill="currentColor" d="M6 6h4v4H6z"/></svg></button>
+</div>
+<div class="hud tip"><span><kbd>WASD</kbd> 行走</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>M</kbd> 地图</span><span>点击地面移动</span></div>
+
+<dialog id="atlas" aria-label="校园地图">
+<header class="paper">东电谷 · 校园地图<small>红点是你的位置，点击地名直达</small><button id="close" aria-label="关闭地图">×</button></header>
+<div class="tabs"><button data-region="all">全校</button><button data-region="living">生活区</button><button data-region="west">老校区</button><button data-region="east">新校区</button><input id="query" placeholder="搜索地标" type="search" aria-label="搜索地标"></div>
+<div class="mapbody"><div class="chart"><canvas id="overview"></canvas><i id="here"></i></div><div id="places" class="paper"></div></div>
+</dialog>
+<dialog id="closet"><header class="paper">选择人物<small id="chosen"></small><button id="exit" aria-label="关闭人物">×</button></header>
+<div class="tabs"><button data-sex="female">女生 · 50</button><button data-sex="male">男生 · 50</button></div>
+<div id="people" class="paper"></div></dialog>
+<script type="module" src="./src/game.js"></script></body></html>

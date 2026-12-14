@@ -1,0 +1,118 @@
+import {LANDMARKS,regions,WORLD_W,WORLD_H,BRIDGE_INSTANCE,BUILDING_INSTANCES,TREE_PLACEMENTS,PROP_PLACEMENTS,regionAt} from './world.js';
+import {} from './characters-100.js';
+const $=id=>document.getElementById(id);
+export function avatars(){
+ const api=window.NeepuCharacters100,all=api.CHARACTERS,saved=api.loadSavedProfile();
+ let current=saved?.char||all[0],frames={};
+ function make(p){
+  current=p;
+  for(const dir of ['down','right','left','up']){
+    frames[dir]=[0,1,2,3].map(k=>{
+      const el=document.createElement('canvas');el.width=24;el.height=34;
+      const c=el.getContext('2d');
+      c.fillStyle='#211f384f';c.fillRect(6,29,12,3);c.fillRect(4,30,16,1);
+      api.drawInGameSprite(c,12,30,p,dir,false,k,'');return el
+    })
+  }
+  const portrait=$('self');portrait.width=24;portrait.height=34;
+  portrait.getContext('2d').drawImage(frames.down[0],0,0);
+  $('look').title=p.id+'  '+p.title;
+  $('look').dataset.character=p.id;
+  $('chosen').textContent=p.id+' · '+p.title
+ }
+ make(current);
+ function show(g){
+   $('people').replaceChildren();
+   for(const p of all.filter(p=>p.gender===g)){
+     const b=document.createElement('button'),v=document.createElement('canvas');
+     v.width=24;v.height=34;api.drawInGameSprite(v.getContext('2d'),12,30,p,'down',false,0,'');
+     b.append(v,p.id);b.title=p.title+' · '+p.dept;b.dataset.id=p.id;
+     b.classList.toggle('active',p===current);b.onclick=()=>{make(p);api.saveProfile(saved?.nickname||'东电旅人',p.gender,p.id);$('closet').close()};
+     $('people').append(b)
+   }
+   for(const bt of document.querySelectorAll('[data-sex]'))bt.classList.toggle('on',bt.dataset.sex===g)
+ }
+ $('look').onclick=()=>{show(current.gender);$('closet').showModal();$('people').scrollTop=0};
+ for(const bt of document.querySelectorAll('[data-sex]'))bt.onclick=()=>show(bt.dataset.sex);
+ $('exit').onclick=()=>$('closet').close();
+ return frames
+}
+export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
+ const dialog=$('atlas'),canvas=$('overview'),ctx=canvas.getContext('2d'),list=$('places'),wrap=canvas.parentElement;
+ const all={all:[0,0,WORLD_W,WORLD_H,'全校'],...regions};
+ const atlas=document.createElement('canvas');atlas.width=WORLD_W/3;atlas.height=Math.ceil(WORLD_H/3);
+ const g=atlas.getContext('2d');g.scale(1/3,1/3);ground.atlas(g);
+ g.drawImage(bridge.summer,BRIDGE_INSTANCE.x,BRIDGE_INSTANCE.y);
+ const items=[];
+ for(const b of BUILDING_INSTANCES){
+  g.drawImage(buildings[b.spriteKey].shadow,b.x,b.y);
+  items.push([b.sortY,buildings[b.spriteKey].body,b.x,b.y]);
+ }
+ for(const t of TREE_PLACEMENTS){
+  const m=meta[t.kind];items.push([t.y,trees.summer[t.kind],t.x-m.ax,t.y-m.ay])
+ }
+ for(const t of PROP_PLACEMENTS){
+  const m=props.summer[t.kind];items.push([t.y,m.canvas,t.x-m.ax,t.y-m.ay])
+ }
+ items.sort((a,b)=>a[0]-b[0]).forEach(([,img,x,y])=>g.drawImage(img,x,y));
+ let region='all';
+ const pts=Object.values(LANDMARKS);
+ const names={teach1:'一教',teach2:'二教',teach3:'三教',teach4:'四教',canteen3:'三食堂 大学生活动中心',canteen4:'四食堂',canteen2:'二食堂',library:'西图 老图','east-library':'东图 新图',court:'三合院',kuaikeda:'快递站',arcade:'三教通道', 'student-service':'学生生活指导中心'};
+ const digits='零一二三四五六七八九';
+ const norm=s=>s.toLowerCase().replace(/\s+/g,'').replace(/宿舍|舍/g,'公寓');
+ function matches(p,q){
+   const num=Number(p.id.match(/^dorm(\d+)$/)?.[1]);
+   const alt=num?(num>=10?'十':'')+(digits[num%10]||'').replace('零','')+'公寓':'';
+   if(num&&/^\d+(公寓)?$/.test(q))return num===parseInt(q);
+   if(num&&q.endsWith('公寓')&&q!=='公寓')return alt===q;
+   return norm([p.label,p.id,alt,names[p.id]].join('|')).includes(q)
+ }
+ function choose(id){jump(id);dialog.close()}
+ function refresh(){
+   const [x,y,w,h]=all[region],query=norm($('query').value);
+   const spots=pts.filter(p=>(region==='all'||p.region===region)&&(!query||matches(p,query)));
+   const drawn=[];
+   list.replaceChildren();wrap.querySelectorAll('button').forEach(b=>b.remove());
+   for(const p of spots){
+     const b=document.createElement('button');
+     b.textContent=p.label;b.dataset.landmark=p.id;b.onclick=()=>choose(p.id);
+     b.classList.toggle('active',state.activeLandmark===p.id);
+     list.append(b);
+     if((query&&spots.length<6)||(region==='all'?['canteen4','stone-plaza','west-track','dorm11','teach3','gym','east-library'].includes(p.id):p.major)){
+       const u=(p.spawn.x-x)/w,v=(p.spawn.y-y)/h;
+       if(drawn.some(([a,b,n])=>Math.abs(u-a)<(p.label.length+n+3)*.0075&&Math.abs(v-b)<(region==='all' ? .074 : .046)))continue;
+       drawn.push([u,v,p.label.length]);
+       const tag=document.createElement('button');tag.textContent=p.label;
+       tag.classList.toggle('active',state.activeLandmark===p.id);
+       tag.style.left=Math.max(8,Math.min(92,(p.spawn.x-x)*100/w))+'%';
+       tag.style.top=Math.min(92,(p.spawn.y-y)*100/h)+'%';tag.onclick=()=>choose(p.id);
+       wrap.append(tag)
+     }
+   }
+   if(!spots.length)list.textContent='未找到地标，试试简短的楼名。'
+ }
+ function select(key){
+   region=key;
+   const [x,y,w,h]=all[key];
+   for(const b of document.querySelectorAll('[data-region]'))b.classList.toggle('on',b.dataset.region===key);
+   canvas.width=Math.ceil(w/3);canvas.height=Math.ceil(h/3);
+   ctx.drawImage(atlas,x/3,y/3,w/3,h/3,0,0,canvas.width,canvas.height);
+   wrap.style.setProperty('--ratio',w/h);wrap.dataset.focus=key;
+   $('here').style.left=(state.player.x-x)/w*100+'%';$('here').style.top=(state.player.y-y)/h*100+'%';
+   $('here').hidden=key!=='all'&&key!==regionAt(state.player.x);
+   $('query').value='';refresh();list.scrollTop=0
+ }
+ for(const b of document.querySelectorAll('[data-region]'))b.onclick=()=>select(b.dataset.region);
+ $('query').oninput=()=>{refresh();list.scrollTop=0};
+ const open=()=>{select('all');dialog.showModal()};
+ for(const id of ['look','map'])$(id).addEventListener('click',()=>{state.keys.clear();state.player.target=null});
+ $('map').onclick=open;$('close').onclick=()=>dialog.close();
+ for(const el of [dialog,$('closet')])el.onclick=e=>{if(e.target===el)el.close()};
+ window.addEventListener('keydown',e=>{
+   if(e.target.tagName==='INPUT'){e.stopImmediatePropagation();return}
+   if(e.key.toLowerCase()==='m'&&!e.repeat&&!$('closet').open){
+     if(dialog.open)dialog.close();else $('map').click()
+   }
+   if(dialog.open||$('closet').open)e.stopImmediatePropagation()
+ },true)
+}

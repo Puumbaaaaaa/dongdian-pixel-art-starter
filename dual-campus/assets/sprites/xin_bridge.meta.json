@@ -1,0 +1,16 @@
+{
+  "id": "xin_bridge",
+  "name": "芯园·青石拱桥",
+  "canvas_px": [
+    112,
+    64
+  ],
+  "tile_size_px": 16,
+  "grid_tiles": [
+    7,
+    4
+  ],
+  "baseline_y_px": 60,
+  "winter_snow_pixels": 468,
+  "opaque_pixels": 4728
+}
