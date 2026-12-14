@@ -23,9 +23,35 @@ export function gateStreets(c,snow,visible){
    r(x-1,y-7,3,15,white);
    for(let i=0;i<=7;i++){const a=Math.floor(i*.65);r(x-a,y+s*(11-i),a*2+1,1,white)}
  }
+ // 校外人行道和两校区共用的沿街道路。
+ if(visible(2576,3408,7642,208)){
+   const paving=snow?'#d4e3ed':'#b4aca0';
+   r(2576,3408,7642,208,paving);
+   for(let x=2576;x<10218;x+=160){
+     if(!visible(x,3408,160,208))continue;
+     const len=Math.min(160,10218-x);
+     for(let j=0;j<208;j+=10)if(j<80||j>=180){
+       r(x,3408+j,len,1,'#50455355');
+       for(let i=j%20;i<len;i+=20)r(x+i,3409+j,1,9,'#4a41544a')
+     }
+     for(const y of [3483,3584]){
+       r(x,y,len,5,'#676373');r(x,y,len,2,white);
+       for(let i=0;i<len;i+=16)r(x+i,y,1,3,'#7a7170')
+     }
+     r(x,3488,len,96,snow?'#9cabb6':'#555966');
+     for(let i=0;i<160;i+=40)if(i+17<len)for(const y of [3511,3559])r(x+i,y,17,1,white);
+     for(const y of [3533,3537])r(x,y,len,1,gold);
+     for(const y of [3490,3580])r(x,y,len,2,'#ece5d4');
+     dots(x,3488,len,96,460,'#fff8e51b','#19203626');
+     if(len>140){
+       r(x+110,3489,18,5,'#303541');
+       for(let k=1;k<18;k+=3)r(x+110+k,3490,1,3,'#797c7e')
+     }
+   }
+ }
  for(const east of [true,false]){
-   const x=east?8614:4528,y=east?3406:3262;
-   if(!visible(x-350,y-240,700,380))continue;
+   const x=east?8614:4528,y=3406;
+   if(!visible(x-350,y-430,700,650))continue;
    c.save();c.translate(x,y);
    const asphalt=snow?'#9daebd':'#686870',w=east?166:195;
    r(-w,-214,2*w,260,asphalt);
@@ -46,17 +72,20 @@ export function gateStreets(c,snow,visible){
        for(let j=0;j<4;j++)r(v-1,-84+j*3,2,3,j%2?'#fff5d9':'#d75b46')
      }
    }else{
+     for(const s of [-1,1]){
+       r(s*76,-344,2,150,white);
+       for(let j=0;j<6;j++)r(s*2,-335+j*22,1,13,gold);
+       arrow(s*37,-252,-s)
+     }
      r(-345,-202,690,71,asphalt);
      for(let s of [-1,1]){
        r(s<0?-345:45,-203,300,2,white);
        r(s*2,-170,1,149,gold);arrow(s*27,-172,-s)
      }
    }
-   const a=east?233:167,h=east?78:63;
+   const a=east?233:167,h=81;
    r(-a,-6,2*a,h+16,asphalt);
-   r(-346,h+1,692,58,asphalt);
-   for(let i=-341;i<340;i+=40)r(i,h+31,18,1,white);
-   for(const s of [-1,1])for(let i=0;i<7;i++)r((a+20)*s-19,h+5+i*8,38,4,white);
+   for(const s of [-1,1])for(let i=0;i<11;i++)r((a+20)*s-19,h+6+i*8,38,4,white);
    c.save();c.beginPath();c.rect(-a,0,2*a,h+1);c.clip();
    for(let i=-a-h;i<a+h;i+=24){
      line(i,0,i+h,h,gold,1);line(i,0,i-h,h,gold,1)
@@ -222,6 +251,13 @@ export function gateArt(b){
          stonework(a,120,93,56,gray);roof(a,68,94,52);
          stonework(s<0?114:416,74,69,40,'#aca8a5');
          for(let x=134;x<166;x+=6)glass(298+s*x,77,5,20);
+       // 校门两边的窄拱下是铁栅，行人走中央门洞。
+       for(const d of [87,148]){
+         const span=d===87?13:36,x=300+s*d-Math.floor(span/2);
+         r(x,148,span,28,'#272d3e66');
+         for(let i=0;i<span;i+=4){r(x+i,147,2,30,'#323642');r(x+i,147,1,29,'#929b9a')}
+         for(const y of [150,169,175])r(x,y,span,2,'#2e3742')
+       }
          for(const off of [59,76])stonework(295+s*off,76,10,101,'#aba49c',6);
        }
        for(let i=0;i<5;i++)glass(a+11+i*16,127,7,37);

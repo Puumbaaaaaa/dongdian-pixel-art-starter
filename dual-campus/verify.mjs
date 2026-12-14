@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {WORLD_W,WORLD_H,DX,DY,BUILDING_INSTANCES as buildings,LANDMARKS,TREE_PLACEMENTS as trees,isWalkable} from './src/world.js';
+import {WORLD_W,WORLD_H,DX,DY,BUILDING_INSTANCES as buildings,LANDMARKS,TREE_PLACEMENTS as trees,isWalkable,getZoneIdAt} from './src/world.js';
 import {NAMES} from './src/catalog.js';
 
 globalThis.window={};
@@ -50,10 +50,34 @@ lineCheck(6688,2506,1,0,504);
 lineCheck(2100,2236,1,0,322);
 lineCheck(2422,2236,0,-1,652);
 lineCheck(2422,1584,1,0,260);
-lineCheck(7970,1950,1,0,90);
-lineCheck(4528,3100,0,1,252);
+// 封住画面上的正门后，门外整条街都不应再通往学校或田径场。
+function exteriorCheck(){
+ const seen=new Uint8Array(count);
+ let front=0,end=0;
+ function stepTo(i){
+   if(seen[i])return;
+   const x=i%width*step,y=Math.floor(i/width)*step;
+   seen[i]=2;
+   if((y===3380&&Math.abs(x-4528)<=54)||(y===3356&&Math.abs(x-8614)<=164))return;
+   if(isWalkable(x,y)){seen[i]=1;queue[end++]=i}
+ }
+ stepTo(index(LANDMARKS['west-south'].spawn));
+ while(front<end){
+   const i=queue[front++],x=i%width*step,y=Math.floor(i/width)*step;
+   assert(y>=(x<6700?3380:3356),'校外绕行进入校园 '+x+','+y);
+   stepTo(i-1);stepTo(i+1);stepTo(i-width);stepTo(i+width)
+ }
+ assert.equal(seen[index(LANDMARKS['east-south'].spawn)],1,'校外路未连通');
+}
+exteriorCheck();
+assert.equal(getZoneIdAt(3850,3398),'outer-street');
+assert.equal(getZoneIdAt(8614,3518),'outer-street');
+assert.equal(getZoneIdAt(4528,3444),'west-south');
+lineCheck(2610,3536,1,0,7550);
+lineCheck(7970,1950,1,0,67);
+lineCheck(4528,3100,0,1,430);
 for(const x of [8511,8717])lineCheck(x,3220,0,1,248);
-assert(!isWalkable(4422,3240));
+assert(!isWalkable(4422,3380));
 assert(!isWalkable(8614,3360));
 assert(!isWalkable(2980,2748));
 assert(!isWalkable(3332,3325));
@@ -62,8 +86,13 @@ assert(!isWalkable(7650,1480));
 lineCheck(3340,2732,0,1,60);
 lineCheck(2678,3036,1,0,78);
 lineCheck(3940,3036,1,0,66);
-lineCheck(3850,3296,0,1,58);
+assert(!isWalkable(3850,3326));
+for(const x of [3850,4058,4188,5096,6100])assert(!isWalkable(x,3380));
+for(const x of [7200,8050,8300,9000,9700])assert(!isWalkable(x,3356));
+for(const x of [8048,8350])assert(!isWalkable(x,1950));
+lineCheck(8198,1677,0,1,64);
+lineCheck(8198,2394,0,1,58);
 assert(!isWalkable(8014,1800));
 assert(!isWalkable(9320,2312));
 assert(isWalkable(DX+1308,DY+1704));
-console.log('一教双通道、三教连廊、两段连接路、两处南门、五个田径场入口与围栏、水面、一教墙边均通过');
+console.log('封门绕行、校外通街、两处南门、田径场四个校内入口、东区球场南北入口及连廊通过');

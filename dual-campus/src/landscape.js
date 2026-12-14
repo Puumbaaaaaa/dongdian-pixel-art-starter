@@ -118,7 +118,8 @@ function details(c,snow,l,t,w,h){
    }
  }
  for(const {x,y} of crossings)if(visible(x-48,y-46,96,92))for(let j=-3;j<=3;j++)r(x-26,y+j*9,52,5,'#fff2dcaa');
- for(const {x,y,w:a,h:b,hedge,stone,mesh} of barriers){
+ for(const {x,y,w:a,h:b,hedge,stone,mesh,wall} of barriers){
+   if(wall){if(w===WORLD_W)r(x,y-3,a,b+6,'#473f36');continue}
    if(mesh){if(w===WORLD_W)r(x,y,a,b,'#162f37');continue}
    if(stone||!visible(x-10,y-24,a+18,b+30))continue;
    if(hedge){

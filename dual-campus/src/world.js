@@ -4,7 +4,7 @@ import * as core from './core.js';
 import {BUILDING_INSTANCES as original} from './plan.js';
 import {NAMES} from './catalog.js';
 export const WORLD_W=10752,WORLD_H=4096,DX=3456,DY=1024;
-export const regions={living:[0,224,2426,2152,'生活区'],west:[2426,624,4222,2850,'老校区'],east:[6648,0,4104,3600,'新校区']};
+export const regions={living:[0,224,2426,2152,'生活区'],west:[2426,624,4222,3080,'老校区'],east:[6648,0,4104,3704,'新校区']};
 export const regionAt=x=>x<2426?'living':x<6648?'west':'east';
 export const BRIDGE_INSTANCE={...core.BRIDGE_INSTANCE,x:DX+1600,y:DY+848};
 export const isOnBridgeDeck=(x,y)=>core.isOnBridgeDeck(x-DX,y-DY);
@@ -113,23 +113,27 @@ field('track',2712,2752,1256,572);
 field('basket',2712,2528,582,202,5,1);field('tennis',3312,2528,648,202,5,1);
 garden('grandstand',2920,3314,836,48);
 point('west-track','西区田径场',3358,3020,-24);point('west-gate','西区西门',2648,1584,-28);
-road(4048,3072,56,334);ground(4480,2928,96,436,3);road(4052,3324,2210,72);
-point('west-south','西区南门',4528,3300,-85);
-ground(4176,3090,704,226,3);ground(4240,3110,576,205,1);
-ground(4452,3060,152,266,3);
-const mainGate=block('west-portal',4228,3076,600,196,'gate',1,'西区南门',{noDoor:true});
-mainGate.colliders=[];mainGate.sortY=3254;
+road(4048,3072,56,205);ground(4480,2928,96,436,3);road(4052,3204,2210,68);
+point('west-south','西区南门',4528,3444,-85);
+ground(4176,3200,704,272,3);ground(4240,3264,576,205,1);
+ground(4452,3060,152,326,4);
+const mainGate=block('west-portal',4228,3220,600,196,'gate',1,'西区南门',{noDoor:true});
+mainGate.colliders=[];mainGate.sortY=3398;
 for(const side of [-1,1]){
  for(const [offset,w,d] of [[248,98,64],[182,32,50],[112,36,53],[76,10,36],[59,10,36]]){
    const x=4528+side*offset;
-   mainGate.colliders.push({x:x-w/2,y:3254-d,w,h:d});
-   mainGate.porchLights.push({x,y:3244,r:offset===248?79:46})
+   mainGate.colliders.push({x:x-w/2,y:3398-d,w,h:d});
+   mainGate.porchLights.push({x,y:3388,r:offset===248?79:46})
  }
- lamp(4528+side*312,3260);
- for(const q of [219,264,318])tree(4528+side*q,3180,6);
- for(const q of [216,275,323])tree(4528+side*q,3308,13)
+ lamp(4528+side*312,3418);
+ for(const q of [219,264,318])tree(4528+side*q,3324,6);
+ for(const y of [2996,3080,3164]){
+   tree(4528+side*146,y,6);lamp(4528+side*86,y);
+   flowers(4528+side*108-11,y-53,22,66)
+ }
+ for(const q of [216,275,323])tree(4528+side*q,3452,13)
 }
-for(const dx of [-69,0,69])mainGate.porchLights.push({x:4528+dx,y:3165,r:85});
+for(const dx of [-69,0,69])mainGate.porchLights.push({x:4528+dx,y:3309,r:85});
 // 研一、研二平行，研三东端向南折。学术中心和两幢附楼在原图属于一个编号。
 for(const n of [2,1]){
  const id='research'+n;
@@ -186,14 +190,16 @@ point('east-court','东区北球场',7956,946,-25);
 field('track',7360,1492,644,930);field('ice',8052,1510,292,162);
 field('basket',8052,1700,292,586,3,3);field('volley',8052,2294,292,118,3,1);
 point('east-track','东区田径场',7682,2020,-70);point('ice','冰场',8196,1638,-42,false);
-// 围网和碰撞共用分段。东区从东侧进出，西区四边留出步道。
+// 围网和碰撞共用分段。东区从东侧进出，西区南边靠外墙，东区球场单独围合，南北开门。
 for(const [x,y,w,h] of [
  [7352,1480,660,4],[7352,1480,4,952],[7352,2428,660,4],[8012,1480,4,417],[8012,2004,4,428],
  [2704,2748,578,4],[3398,2748,574,4],[2704,2748,4,232],[2704,3092,4,236],
- [3972,2748,4,232],[3972,3092,4,236],[2704,3324,1096,4],[3900,3324,76,4]
+ [3972,2748,4,232],[3972,3092,4,236],[2704,3324,1272,4],
+ [8046,1692,4,730],[8348,1692,4,730],
+ [8046,1692,105,4],[8247,1692,105,4],[8046,2418,97,4],[8255,2418,97,4]
 ])barriers.push({x,y,w,h,mesh:true});
-ground(8000,1904,64,96,3);
-ground(3808,3312,80,64,3);
+ground(8000,1480,48,1000,3);
+ground(8144,2416,112,64,3);
 point('east-field-entry','东区田径场入口',8033,1950,-8,false);
 point('west-field-entry','西区田径场北入口',3340,2754,-18,false);
 garden('stands',7290,1632,58,622);
@@ -267,6 +273,17 @@ stone.colliders=[{x:8524,y:3320,w:180,h:80}];
 stone.porchLights=[{x:8564,y:3321,r:80},{x:8664,y:3321,r:80},{x:8614,y:3377,r:94}];
 point('east-south','东区南门',8614,3440,-94);
 ground(8448,3184,332,320,4);
+// 临街校界接上门房。旧图西区一个主通道，东区两股车道。
+for(const [x,y,end] of [[2576,3380,4228],[4828,3380,6392],[7056,3356,8306],[8922,3356,10218]])
+ barriers.push({x,y:y-4,w:end-x,h:8,wall:true});
+for(const s of [-1,1])barriers.push({x:4528+s*175-121,y:3376,w:242,h:8,stone:true});
+ground(2576,3408,7642,208,3);
+ground(2576,3488,7642,96,4);
+point('outer-street','校门外大街',6648,3536,-30,false);
+for(let x=2632;x<10192;x+=80){
+ if(Math.abs(x-4528)<365||Math.abs(x-8614)<342)continue;
+ if((x-2632)%320===0)lamp(x,3458);else tree(x,3458,[6,4,13,3][hash(x,3458)%4])
+}
 for(const [x,y] of [[8864,1466],[8442,2500],[8438,3164],[10144,2496],[2680,1584],[6302,2146],[5936,2146]])crossings.push({x,y});
 
 export const cols=WORLD_W/16,rows=WORLD_H/16,grid=new Uint8Array(cols*rows);
@@ -288,6 +305,7 @@ for(const b of BUILDING_INSTANCES){
 const tile=(x,y)=>grid[(y>>4)*cols+(x>>4)];
 // 保留分区的折线边界，狭长连接段只允许从门口穿过。
 export const inside=(x,y)=>x>28&&x<WORLD_W-40&&(
+ (x>=2576&&x<10218&&y>=3408&&y<3616)||
  (x<2192&&y<2312&&((x>400&&y>2170)||(x>1770&&x<=2192&&y>1958)||(x>134&&x<=1770&&y>(x<540?920:x<1100?326:x<1400?652:1510))))||
  (x>=2192&&x<2392&&y>2200&&y<2276)||
  (x>=2388&&x<2580&&y>1540&&y<2276&&(x<2474||y<1624))||
@@ -298,7 +316,7 @@ export const inside=(x,y)=>x>28&&x<WORLD_W-40&&(
  (x>=7056&&x<10218&&y>114&&y<3544&&(x>7240||y>1208))||
  (x>=10212&&x<10608&&y>2120&&y<2490));
 const limits=[[2188,2200,2276],[2578,1540,1624],[6394,2104,2200],[7057,2460,2566]];
-for(const [x,a,b] of limits)for(const [y,h] of [[x===2188?1958:x===2578?776:x===6394?776:1210, a-(x===2188?1958:x===2578?776:x===6394?776:1210)],[b,(x===2188?2312:3432)-b]])barriers.push({x:x-4,y,w:8,h,hedge:true});
+for(const [x,a,b] of limits)for(const [y,h] of [[x===2188?1958:x===2578?776:x===6394?776:1210, a-(x===2188?1958:x===2578?776:x===6394?776:1210)],[b,(x===2188?2312:x===7057?3356:3380)-b]])barriers.push({x:x-4,y,w:8,h,hedge:true});
 export function water(x,y){
  if(core.lakeSdf(x-DX,y-DY)<6&&!isOnBridgeDeck(x,y))return true;
  return ponds.some(p=>Math.abs(x-p.x)<p.rx+6&&((x-p.x)/(p.rx+5))**2+((y-p.y)/(p.ry+4))**2<1)
@@ -359,8 +377,14 @@ for(const t of TREE_PLACEMENTS){
 }
 TREE_PLACEMENTS.splice(0,TREE_PLACEMENTS.length,...kept);
 export function getZoneIdAt(x,y){
+ if(x>=2576&&x<10218&&y>=(x<6392?3384:3360)){
+   if(y<3488&&Math.abs(x-4528)<300)return 'west-south';
+   if(y<3488&&Math.abs(x-8614)<310)return 'east-south';
+   return 'outer-street'
+ }
  let id='stone-plaza',d=Infinity;
  for(const p of pinned){
+   if(p.id==='outer-street')continue;
    const r=(x-p.spawn.x)**2+(y-p.spawn.y)**2;
    if(r<d){id=p.id;d=r}
  }

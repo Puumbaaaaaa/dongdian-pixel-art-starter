@@ -691,7 +691,7 @@ async function boot() {
       state.player.walkPhase = 0;
     }
 
-    for(const [x,y,notes] of [[4528,3250,[523,659,784]],[8614,3380,[392,523,659]]]){
+    for(const [x,y,notes] of [[4528,3394,[523,659,784]],[8614,3380,[392,523,659]]]){
       if(Math.abs(state.player.x-x)<170&&prevY>=y&&state.player.y<y)cue(notes)
     }
     // Sync active landmark pill & zone label seamlessly as player walks across districts!
@@ -703,7 +703,7 @@ async function boot() {
     const curZoneLabel = LANDMARKS[curZoneId].label;
     if (zoneEl && zoneEl.textContent !== curZoneLabel) {
       zoneEl.textContent = curZoneLabel;
-      document.querySelector('.location small').textContent='东电谷 · '+regions[regionAt(state.player.x)][4];
+      document.querySelector('.location small').textContent='东电谷 · '+(curZoneId==='outer-street'?'校外':regions[regionAt(state.player.x)][4]);
     }
 
     // Smooth camera follow using current district's architectural framing offset

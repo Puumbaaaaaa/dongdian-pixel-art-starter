@@ -176,7 +176,7 @@ export function activities(state,frames,cue,jump){
    if(!modal.open){
      const {x,y}=state.player;
      const fishing=isOnBridgeDeck(x,y)||(x>DX+1430&&x<DX+1890&&y>DY+660&&y<DY+1100);
-     const running=(x>7336&&x<8044&&y>1464&&y<2438)||(x>2690&&x<3984&&y>2735&&y<3334);
+     const running=(x>7356&&x<8012&&y>1484&&y<2428)||(x>2708&&x<3972&&y>2752&&y<3324);
      const kind=fishing?'fish':running?'run':'';
      if(local!==kind){local=kind;near.hidden=!local;near.textContent=(fishing?'芯园垂钓':'百米冲刺')+' · E'}
      return false

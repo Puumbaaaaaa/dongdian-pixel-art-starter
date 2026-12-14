@@ -108,7 +108,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
    canvas.width=Math.ceil(w/3);canvas.height=Math.ceil(h/3);
    ctx.drawImage(atlas,x/3,y/3,w/3,h/3,0,0,canvas.width,canvas.height);
    // 箭头朝向可通行的场内一侧。
-   for(const [u,v,angle] of [[8014,1950,2],[3340,2748,1],[2704,3036,0],[3972,3036,2],[3850,3324,3]]){
+   for(const [u,v,angle] of [[8014,1950,2],[3340,2748,1],[2704,3036,0],[3972,3036,2],[8198,1692,1],[8198,2418,3]]){
      ctx.save();ctx.translate((u-x)/3,(v-y)/3);ctx.rotate(angle*Math.PI/2);
      if(key==='all')ctx.scale(1.65,1.65);
      ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fillStyle='#ffdc78';ctx.fill();
