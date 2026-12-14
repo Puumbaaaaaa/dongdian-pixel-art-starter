@@ -14,6 +14,11 @@ export function avatars(){
       api.drawInGameSprite(c,12,30,p,dir,false,k,'');return el
     })
   }
+  frames.rivals=[all[13],all[72]].map((r,i)=>[0,1,2,3].map(k=>{
+    const el=document.createElement('canvas');el.width=24;el.height=34;
+    api.drawInGameSprite(el.getContext('2d'),12,30,r.id===p.id?all[i+29]:r,'right',false,k,'');
+    return el
+  }));
   const portrait=$('self');portrait.width=24;portrait.height=34;
   portrait.getContext('2d').drawImage(frames.down[0],0,0);
   $('look').title=p.id+'  '+p.title;
@@ -58,6 +63,11 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  let region='all';
  const pts=Object.values(LANDMARKS);
  const names={teach1:'一教',teach2:'二教',teach3:'三教',teach4:'四教',canteen3:'三食堂 大学生活动中心',canteen4:'四食堂',canteen2:'二食堂',library:'西图 老图','east-library':'东图 新图',court:'三合院',kuaikeda:'快递站',arcade:'三教通道', 'student-service':'学生生活指导中心'};
+ Object.assign(names,{
+   'west-south':'老校区大门 老校区校门','east-south':'新校区大门 新校区校门',
+   'west-field-entry':'西区体育场入口 老校区体育场','east-field-entry':'东区体育场入口 新校区体育场',
+   'xin-garden':'芯园钓鱼 垂钓','west-track':'百米跑 冲刺','east-track':'百米跑 冲刺'
+ });
  const digits='零一二三四五六七八九';
  const norm=s=>s.toLowerCase().replace(/\s+/g,'').replace(/宿舍|舍/g,'公寓');
  function matches(p,q){
@@ -97,6 +107,14 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
    for(const b of document.querySelectorAll('[data-region]'))b.classList.toggle('on',b.dataset.region===key);
    canvas.width=Math.ceil(w/3);canvas.height=Math.ceil(h/3);
    ctx.drawImage(atlas,x/3,y/3,w/3,h/3,0,0,canvas.width,canvas.height);
+   // 箭头朝向可通行的场内一侧。
+   for(const [u,v,angle] of [[8014,1950,2],[3340,2748,1],[2704,3036,0],[3972,3036,2],[3850,3324,3]]){
+     ctx.save();ctx.translate((u-x)/3,(v-y)/3);ctx.rotate(angle*Math.PI/2);
+     if(key==='all')ctx.scale(1.65,1.65);
+     ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fillStyle='#ffdc78';ctx.fill();
+     ctx.strokeStyle='#3b3329';ctx.lineWidth=3;ctx.stroke();
+     ctx.beginPath();ctx.moveTo(-3,-7);ctx.lineTo(5,0);ctx.lineTo(-3,7);ctx.stroke();ctx.restore()
+   }
    wrap.style.setProperty('--ratio',w/h);wrap.dataset.focus=key;
    $('here').style.left=(state.player.x-x)/w*100+'%';$('here').style.top=(state.player.y-y)/h*100+'%';
    $('here').hidden=key!=='all'&&key!==regionAt(state.player.x);
@@ -109,6 +127,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  $('map').onclick=open;$('close').onclick=()=>dialog.close();
  for(const el of [dialog,$('closet')])el.onclick=e=>{if(e.target===el)el.close()};
  window.addEventListener('keydown',e=>{
+   if($('club').open)return;
    if(e.target.tagName==='INPUT'){e.stopImmediatePropagation();return}
    if(e.key.toLowerCase()==='m'&&!e.repeat&&!$('closet').open){
      if(dialog.open)dialog.close();else $('map').click()

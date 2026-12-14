@@ -1,0 +1,109 @@
+// 旧版 dongdiangu/audio-engine.js 的原曲、和弦和音色。仅在用户手势后启动。
+export function music(){
+  const key='dongdiangu_audio_muted_v1',button=document.getElementById('sound');
+  let ctx,masterFilter,volume,timer,barIdx=0,muted=false,started=false;
+  try{muted=localStorage.getItem(key)==='1'}catch{}
+  // Soft felt-piano / celesta pluck with gentle attack & natural tail
+  function playWarmTone(freq, dur, vol = 0.06, delay = 0) {
+    if (muted || !freq) return;
+    const ac = ctx;
+    if (!ac || !masterFilter) return;
+    const t0 = ac.currentTime + delay;
+
+    const osc1 = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const gain = ac.createGain();
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, t0);
+    osc2.frequency.setValueAtTime(freq * 2, t0); // subtle warm overtone
+
+    const subGain = ac.createGain();
+    subGain.gain.value = 0.16;
+
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    osc1.connect(gain);
+    osc2.connect(subGain);
+    subGain.connect(gain);
+    gain.connect(masterFilter);
+
+    osc1.start(t0);
+    osc2.start(t0);
+    osc1.stop(t0 + dur + 0.05);
+    osc2.stop(t0 + dur + 0.05);
+  }
+
+  // Cozy 3/4 Winter Waltz chord progression (inspired by gentle Stardew winter celesta)
+  // Cmaj7 -> Am7 -> Fmaj7 -> G6
+  const WALTZ_BARS = [
+    { bass: 130.81, chord: [261.63, 329.63, 392.00], mel: [523.25, 659.25, 783.99] },
+    { bass: 130.81, chord: [261.63, 329.63, 392.00], mel: [783.99, 659.25, 0] },
+    { bass: 110.00, chord: [220.00, 261.63, 329.63], mel: [659.25, 587.33, 523.25] },
+    { bass: 110.00, chord: [220.00, 261.63, 329.63], mel: [440.00, 0,      523.25] },
+    { bass: 174.61, chord: [261.63, 329.63, 349.23], mel: [587.33, 659.25, 523.25] },
+    { bass: 174.61, chord: [261.63, 329.63, 349.23], mel: [440.00, 523.25, 0] },
+    { bass: 196.00, chord: [246.94, 293.66, 392.00], mel: [587.33, 523.25, 493.88] },
+    { bass: 196.00, chord: [246.94, 293.66, 392.00], mel: [392.00, 0,      0] },
+  ];
+
+  function playWaltzBar() {
+    if (muted || !ctx || ctx.state !== 'running') return;
+    const bar = WALTZ_BARS[barIdx % WALTZ_BARS.length];
+    barIdx++;
+    const beat = 0.52; // slow, relaxing 3/4 waltz tempo
+    // Beat 1: warm soft bass
+    playWarmTone(bar.bass, beat * 2.6, 0.055, 0);
+    // Beat 2 & 3: gentle felt-piano accompaniment chord
+    bar.chord.forEach((f) => {
+      playWarmTone(f, beat * 1.1, 0.022, beat);
+      playWarmTone(f, beat * 1.0, 0.018, beat * 2);
+    });
+    // Soft celesta melody notes
+    bar.mel.forEach((f, i) => {
+      if (f) playWarmTone(f, beat * 1.45, 0.042, beat * i);
+    });
+  }
+
+
+  function sync(){
+    button.dataset.state=muted?'off':started?'playing':'ready';
+    button.title=muted||!started?'播放旧版东电谷音乐':'音乐静音';
+    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-pressed',String(!muted&&started))
+  }
+  function stop(){
+    clearInterval(timer);timer=null;
+    if(ctx)volume.gain.setTargetAtTime(0,ctx.currentTime,.014);
+    started=false;sync()
+  }
+  async function start(){
+    if(muted||document.hidden||started)return;
+    try{
+      if(!ctx){
+        ctx=new (window.AudioContext||window.webkitAudioContext)();
+        masterFilter=ctx.createBiquadFilter();masterFilter.type='lowpass';
+        masterFilter.frequency.value=1350;masterFilter.Q.value=.7;
+        volume=ctx.createGain();masterFilter.connect(volume);volume.connect(ctx.destination)
+      }
+      await ctx.resume();
+      if(muted||document.hidden||started)return;
+      volume.gain.setTargetAtTime(.9,ctx.currentTime,.02);
+      started=true;sync();playWaltzBar();timer=setInterval(playWaltzBar,1560)
+    }catch{stop();button.title='当前浏览器无法播放音乐'}
+  }
+  button.onclick=()=>{
+    muted=started;
+    try{localStorage.setItem(key,muted?'1':'0')}catch{}
+    if(muted)stop();else start()
+  };
+  const unlock=e=>{if(!e.target.closest?.('#sound')&&!muted&&!started)start()};
+  window.addEventListener('pointerdown',unlock,true);window.addEventListener('keydown',unlock,true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(ctx)start()});
+  sync();
+  return function cue(notes){
+    if(started)notes.forEach((v,i)=>playWarmTone(v,.39,.042,.095*i))
+  }
+}

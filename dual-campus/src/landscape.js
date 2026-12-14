@@ -1,4 +1,5 @@
 import {cols,rows,grid,DX,DY,fields,ponds,ornaments,crossings,barriers,inside,hash,WORLD_W,WORLD_H} from './world.js';
+import {gateStreets} from './gates.js';
 const stripe='#fff1cc';
 function drawField(c,f,snow){
  const {x,y,w,h,cols,rows,type}=f;
@@ -68,18 +69,6 @@ function details(c,snow,l,t,w,h){
      r(x,y,a,b,'#495969');r(x,y+b-16,a,14,'#cbd4c7');
      for(let i=2;i<a-4;i+=5)for(let j=0;j<b-18;j+=4)r(x+i,y+j,4,3,snow?'#e2eaf0':i%160<36?'#ecad56':'#b65c47');
      for(let i=4;i<a-8;i+=36)r(x+i,y+b-14,10,12,'#2c383f')
-   }else if(type==='arch'){
-     for(const u of [x+6,x+a-24]){
-       r(u,y+12,18,b-20,'#4f4b4d');r(u+2,y+15,12,b-26,snow?'#eaf4f7':'#c7c6ba');
-       for(let j=36;j<b-10;j+=10)r(u,y+j,18,2,'#797876')
-     }
-     r(x-5,y+4,a+10,26,'#444345');r(x-3,y+2,a+6,22,'#c8c4b2');r(x-2,y,a+4,4,'#f7eed6');
-     c.font='bold 15px "KaiTi",serif';c.fillStyle='#7f432a';c.textAlign='center';c.fillText('东北电力大学',x+a/2,y+19)
-   }else if(type==='gate'){
-     r(x,y+11,a,42,'#554747');r(x+3,y+7,a-6,42,'#897258');r(x+6,y+3,a-12,40,'#aa926e');r(x+9,y,a-18,38,snow?'#dde2dd':'#d2c5a9');
-     r(x+14,y-2,a-28,4,'#f0dfbd');r(x+2,y+44,a-4,2,'#dfcda8');
-     for(let j=0;j<34;j++){const q=hash(j,x);r(x+10+q%(a-24),y+3+q%32,3,1,'#89685050')}
-     c.fillStyle='#884230';c.font='bold 18px "KaiTi",serif';c.textAlign='center';c.fillText('东北电力大学',x+a/2,y+26)
    }else if(type==='stairs'){
      for(let i=0;i<10;i++){r(x+i*16,y,16,b,'#d6c9b3');r(x+i*16,y,2,b,'#94887f');r(x+i*16+2,y,2,b,stripe)}
      for(const j of [0,b])r(x,y+j,a,8,'#8e7d65')
@@ -129,7 +118,8 @@ function details(c,snow,l,t,w,h){
    }
  }
  for(const {x,y} of crossings)if(visible(x-48,y-46,96,92))for(let j=-3;j<=3;j++)r(x-26,y+j*9,52,5,'#fff2dcaa');
- for(const {x,y,w:a,h:b,hedge,stone} of barriers){
+ for(const {x,y,w:a,h:b,hedge,stone,mesh} of barriers){
+   if(mesh){if(w===WORLD_W)r(x,y,a,b,'#162f37');continue}
    if(stone||!visible(x-10,y-24,a+18,b+30))continue;
    if(hedge){
      for(let j=Math.max(y,Math.floor((t-18)/8)*8);j<Math.min(y+b,t+h+16);j+=8){
@@ -140,6 +130,7 @@ function details(c,snow,l,t,w,h){
      for(let j=0;j<Math.max(a,b);j+=27){let u=x+(a>b?j:0),v=y+(b>a?j:0);r(u,v-18,4,20,'#394655');r(u,v-18,2,17,'#a7b3ae')}
    }
  }
+ gateStreets(c,snow,visible);
  for(const p of ponds){
    const {x,y,rx,ry}=p;if(!visible(x-rx-10,y-ry-10,rx*2+20,ry*2+20))continue;
    for(const [i,k] of [ [9,'#827864'],[7,'#d3c19c'],[3,'#365853'],[0,'#5dada1'],[-8,'#387f81'],[-18,'#25636f'],[-34,'#1c515e'] ]){

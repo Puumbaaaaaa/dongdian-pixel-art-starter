@@ -80,6 +80,28 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
 #people canvas{height:56px;width:40px}
 #look{font-size:12px}#map{padding:0 6px}
 }
+#sound[data-state=playing]{background:#935335;color:#fff5c3}
+#sound:not([data-state=off]) .slash{display:none}
+@media(max-width:440px){.tools button{padding:0 4px;min-width:28px}.tools{gap:1px}.zoom button{min-width:24px}}
+#club{width:min(94vw,734px)}
+#club [hidden],#nearby[hidden]{display:none}
+#club header{padding:8px 14px}
+#recess{width:100%;display:block;image-rendering:pixelated;border:3px solid #583523}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#choices button{position:relative;display:block;overflow:hidden;padding:0 0 12px}
+#choices canvas{display:block;width:100%;image-rendering:pixelated;margin-bottom:8px}
+#choices strong{font-size:18px}
+#choices span{display:block;font-size:12px;color:#97502a}
+#actionbar{display:flex;gap:6px;margin-top:5px}
+#actionbar button{flex:1;min-height:44px;touch-action:manipulation}
+#actionbar button.lit{color:#fff7c5;background:#9c472b}
+#report{display:flex;padding:9px 12px;justify-content:space-between;gap:5px;align-items:center;font-size:14px}
+#best{white-space:nowrap;font-size:12px;color:#8c4629}
+#nearby{left:50%;transform:translateX(-50%);bottom:86px;color:#432312;padding:7px 15px;white-space:nowrap}
+@media(max-width:980px){.tip{display:none}}
+@media(max-width:520px){#report{font-size:12px}#best{font-size:10px}#choices strong{font-size:15px}#choices span{font-size:10px}#games span{display:none}}
+@media(max-width:380px){.tools{max-width:96vw;flex-wrap:wrap}#btn-grid{display:none}}
+@media(max-height:520px){#club{width:min(92vw,calc((94dvh - 172px)*2.24))}#report{padding:3px;font-size:11px}}
 </style></head>
 <body><canvas id="game-canvas" aria-label="东电谷双校区正交漫游"></canvas>
 <div class="hud frame location"><div class="paper"><svg viewBox="0 0 20 20"><path fill="#603528" d="M9 1h1v5H9zM6 5h7v2h4v2h2v2h-2v6h2v2H1v-2h2v-6H1V9h2V7h3z"/><path fill="#c7472b" d="M10 1h5v3h-5z"/><path fill="#657479" d="M4 8h12v1h2v1H2V9h2z"/><path fill="#d6a564" d="M4 11h12v6H4z"/><path fill="#f7d88b" d="M7 8h1V7h4v1h1v9H7z"/><path fill="#553126" d="M5 12h1v3H5zm9 0h1v3h-1zm-5 1h2v4H9zm0-4h2v2H9z"/></svg>
@@ -91,6 +113,8 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
 <button data-mode="snow" aria-label="大雪"><svg viewBox="0 0 16 16"><path fill="none" stroke="#528eb3" stroke-width="2" d="M8 0v16M1 4l14 8M1 12l14-8M5 2l3 3 3-3m0 12-3-3-3 3"/></svg><span>大雪</span></button>
 </nav>
 <div class="hud frame tools">
+<button id="games" aria-label="小游戏" title="校园小游戏"><svg viewBox="0 0 20 18"><path fill="#703e32" d="M3 3h14v2h2v11h-5v-3H6v3H1V5h2z"/><path fill="#e49a50" d="M4 5h12v2h1v6h-2v-2H5v2H3V7h1z"/><path fill="#61342a" d="M5 6h2v2h2v2H7v2H5v-2H3V8h2z"/><path fill="#ad2c29" d="M11 8h2v2h-2zM14 6h2v2h-2z"/></svg><span>小游戏</span></button>
+<button id="sound" aria-label="音乐"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3l9-2v10h-1v1h-3v-1H9V9h1V8h2V5L7 6v7H6v1H3v-1H2v-2h1v-1h2z"/><path class="slash" d="M1 1l14 14" stroke="#c84628" stroke-width="2"/></svg></button>
 <button id="map"><svg viewBox="0 0 16 16"><path stroke="#743f2d" fill="#b8c276" d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2z"/><path stroke="#53849b" stroke-width="2" d="M2 7h5v2h7"/><path stroke="#93552a" d="M6 1v12m4-10v12"/></svg>地图</button>
 <button id="look" aria-label="更换人物"><canvas id="self"></canvas>换人</button><div class="zoom"><button id="btn-zoom-out" aria-label="缩小">−</button><span id="hud-zoom-val"></span><button id="btn-zoom-in" aria-label="放大">+</button></div>
 <button id="btn-grid" aria-label="对齐网格" title="对齐网格"><svg viewBox="0 0 16 16"><path stroke="currentColor" fill="none" d="M2 2h12v12H2zM6 2v12m4-12v12M2 6h12M2 10h12"/></svg></button>
@@ -98,6 +122,19 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
 </div>
 <div class="hud tip"><span><kbd>WASD</kbd> 行走</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>M</kbd> 地图</span><span>点击地面移动</span></div>
 
+<button class="hud frame" hidden id="nearby"></button>
+<dialog id="club" aria-labelledby="clubtitle">
+<header class="paper"><span id="clubtitle">课间十分钟</span><button id="leave" aria-label="回到校园">×</button></header>
+<div id="choices">
+<button class="paper" data-game="fish"><canvas width="180" height="90"></canvas><strong>芯园垂钓</strong><span>等鱼咬钩 · 把握时机</span></button>
+<button class="paper" data-game="run"><canvas width="180" height="90"></canvas><strong>百米冲刺</strong><span>左右交替 · 挑战纪录</span></button>
+</div>
+<div id="round" hidden>
+<canvas id="recess" width="360" height="160"></canvas>
+<div class="paper" id="report"><span id="progress" role="status"></span><span id="best"></span></div>
+<div id="actionbar"><button class="paper" id="left"></button><button class="paper" id="right"></button></div>
+</div>
+</dialog>
 <dialog id="atlas" aria-label="校园地图">
 <header class="paper">东电谷 · 校园地图<small>红点是你的位置，点击地名直达</small><button id="close" aria-label="关闭地图">×</button></header>
 <div class="tabs"><button data-region="all">全校</button><button data-region="living">生活区</button><button data-region="west">老校区</button><button data-region="east">新校区</button><input id="query" placeholder="搜索地标" type="search" aria-label="搜索地标"></div>

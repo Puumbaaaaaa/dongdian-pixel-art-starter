@@ -4,6 +4,10 @@ import {WORLD_COLS,WORLD_ROWS,TENNIS_COURT_RECT,BASKETBALL_COURT_RECT,buildWestC
 import {DX,DY,WORLD_W,WORLD_H,BUILDING_INSTANCES,LANDMARKS,BRIDGE_INSTANCE,TREE_PLACEMENTS,PROP_PLACEMENTS,isOnBridgeDeck,isWalkable,getZoneIdAt,getZoneLabelAt,regions,regionAt} from './world.js';
 import {TREES} from './catalog.js';
 import {terrain} from './landscape.js';
+import {gateArt} from './gates.js';
+import {fences} from './fences.js';
+import {music} from './music.js';
+import {activities} from './activities.js';
 import {architecture,enlargeWing,extension} from './architecture.js';
 import {localLake as lakeSdf} from './water.js';
 import {academic,arcade,enrich} from './scenery.js';
@@ -258,7 +262,7 @@ async function boot() {
     const [a,b]=await Promise.all([loadImage('./assets/sprites/'+t.file),loadImage('./assets/sprites/winter_'+t.file)]);
     treeImages.summer[k]=a;treeImages.winter[k]=b
   }));
-  for(const b of BUILDING_INSTANCES)if(!buildingPacks[b.spriteKey])buildingPacks[b.spriteKey]=b.source?extension(b,buildingPacks[b.source]):architecture(b);
+  for(const b of BUILDING_INSTANCES)if(!buildingPacks[b.spriteKey])buildingPacks[b.spriteKey]=b.style==='gate'?gateArt(b):b.source?extension(b,buildingPacks[b.source]):architecture(b);
   // 只读每栋楼的透明度。遮挡提示不改动立面、阴影和发光层。
   const opacity=new Map();
   for(const [key,p] of Object.entries(buildingPacks)){
@@ -273,6 +277,7 @@ async function boot() {
   const medallions = { summer: buildPlazaMedallion(false), winter: buildPlazaMedallion(true) };
   const propSets = { summer: buildStreetProps(false), winter: buildStreetProps(true) };
   const playerSprites = avatars();
+  const cue=music();
   const { foamCells, glintCells } = precomputeLakeAnimationCells();
 
   // Pre-bake static West Core terrain layer (summer & winter) at 1x1 pixel craft
@@ -433,6 +438,7 @@ async function boot() {
 
   const surface=terrain(tileSets,groundLayers);
   setupMap(state,surface,buildingPacks,bridgeImages,treeImages,treeMetaResp,propSets,jumpToLandmark);
+  const updateActivity=activities(state,playerSprites,cue,jumpToLandmark);
   const motes = Array.from({ length: 1700 }, (_, i) => {
     const h = hash(i * 23, 911);
     return { x: h % WORLD_W, y: (h >>> 8) % WORLD_H, vx: 6 + (h % 6), vy: -1.5, phase: i * 0.7 };
@@ -631,12 +637,15 @@ async function boot() {
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
+    const frameSeconds = Math.max(0, (now - lastNow) / 1000);
+    const dt = Math.min(0.05, frameSeconds);
     lastNow = now;
     const tSec = now / 1000;
     const isWinter = state.mode === 'snow';
 
     // 1. Update player movement
+    if(updateActivity(Math.min(.15,frameSeconds)))return;
+    const prevY=state.player.y;
     let vx = 0, vy = 0;
     if (state.keys.has('w') || state.keys.has('arrowup')) vy -= 1;
     if (state.keys.has('s') || state.keys.has('arrowdown')) vy += 1;
@@ -682,6 +691,9 @@ async function boot() {
       state.player.walkPhase = 0;
     }
 
+    for(const [x,y,notes] of [[4528,3250,[523,659,784]],[8614,3380,[392,523,659]]]){
+      if(Math.abs(state.player.x-x)<170&&prevY>=y&&state.player.y<y)cue(notes)
+    }
     // Sync active landmark pill & zone label seamlessly as player walks across districts!
     const curZoneId = getZoneIdAt(state.player.x, state.player.y);
     if (curZoneId !== state.activeLandmark) {
@@ -768,6 +780,7 @@ async function boot() {
 
     // 4. Strict Y-Sorted Drawables (uses b.sortY so front walkable steps never occlude player!)
     const drawables = [];
+    fences(drawables,ctx,camX0,camY0,viewW,viewH,isWinter);
     let covered=false;
 
     for (const b of BUILDING_INSTANCES) {
