@@ -33,42 +33,44 @@ export function extension(b,original){
  }
  return out
 }
-export function enlargeWing(pack,east){
- // 沿屋脊两旁补五个完整窗跨，屋脊和侧门各保留一次。
+// 西东两厢各保留六窗和两层楼。按原贴图窗宽拼接，四层材质共用裁切线。
+export function stoneWing(pack,east){
  for(const key of Object.keys(pack)){
-  const src=pack[key],dst=sheet(263,336),ctx=dst.getContext('2d');
+  const src=pack[key],dst=sheet(209,270),c=dst.getContext('2d');
   const left=east?64:48,right=left+16;
   let tx=0;
-  for(const [sx,w] of [[0,left],...Array(east?3:2).fill([left-27,27]),[left,16],
-                       ...Array(east?2:3).fill([right,27]),[right,128-right]]){
+  for(const [sx,w] of [[0,left],...Array(east?2:1).fill([left-27,27]),[left,16],
+                       ...Array(east?1:2).fill([right,27]),[right,128-right]]){
    let ty=0;
-   for(const [sy,h] of [[0,59],[29,30],[39,30],[59,114],[140,33],[170,3],[173,67]]){
-    ctx.drawImage(src,sx,sy,w,h,tx,ty,w,h);ty+=h
+   for(const [sy,h] of [[0,59],[29,30],[59,181]]){
+    c.drawImage(src,sx,sy,w,h,tx,ty,w,h);ty+=h
    }
    tx+=w
   }
-  // 校友会照片和 12 月 8 日俯拍里，中段横跨两侧屋面，入口朝向院心。
   if(key!=='shadow'){
-    const r=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
-    const x=east?24:8,cap=key==='winter'?'#f4fbff':'#b9b3a7';
-    ctx.clearRect(x,51,231,80);
-    if(key!=='glow'){
-      r(x,51,231,80,'#453e41');r(x+1,52,229,51,key==='winter'?'#d5e0ea':'#777576');
-      for(let j=0;j<8;j++)r(x+2,54+j*6,226,1,'#39313c36');
-      for(let j=0;j<2;j++)r(x+j*227,52,3,51,cap);
-      r(x,51,231,3,cap);r(x+3,54,225,4,'#24213666');r(x+1,105,229,25,'#817a70');
-      r(x-1,102,233,3,cap);r(x,105,231,4,'#382f39aa');r(x+2,131,229,10,'#241d2c70');
-      for(let i=0;i<5;i++)r(x+2,109+i*4,227,1,'#504a4644');
-      r(x,128,231,2,cap);
-      r(east?12:238,70,13,60,'#443d42');r(east?13:239,72,11,34,cap);
-      r(east?14:240,76,9,28,'#83786e');r(east?14:240,112,9,14,'#382f32')
+   const x=east?24:8,snow=key==='winter',cap=snow?'#f4fbff':'#b9b3a7';
+   const r=(u,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x+u,y,w,h)};
+   c.clearRect(x,48,177,66);
+   if(key!=='glow'){
+    r(0,48,177,66,'#41383b');r(1,49,175,36,snow?'#cbd8e2':'#827464');
+    for(let i=1;i<176;i+=4){r(i,50,1,33,snow?'#edf6fc':'#a5977e');r(i+1,50,1,33,'#33284144')}
+    for(let j=0;j<9;j++)r(1,51+j*4,175,1,'#382b3544');
+    r(0,47,177,3,cap);r(0,50,177,3,'#21193652');
+    r(1,85,175,28,'#817a70');r(-1,83,179,3,cap);r(0,86,177,4,'#382f39aa');
+    for(let i=0;i<5;i++)r(1,90+i*4,175,1,'#504a4644');
+    r(0,111,177,2,cap);r(0,114,177,8,'#241d2c70');
+    for(let j=0;j<36;j++){
+     r(j,49+j,2,1,cap);r(175-j,49+j,2,1,cap);
     }
-    for(let i=0;i<8;i++){
-      const u=x+12+i*27;
-      if(key==='glow'){if(i%3)r(u,111,14,13,'#ffce87a8');continue}
-      r(u-1,109,17,18,'#4d4242');r(u,110,15,15,'#272733');r(u+1,111,13,13,'#48535c');
-      r(u+2,112,2,11,'#788186');r(u+7,111,1,14,'#26232e');r(u,115,15,1,'#282934');r(u-1,125,17,1,cap)
-    }
+    const u=east?-12:176;
+    r(u,63,13,49,'#443d42');r(u+1,64,11,26,cap);r(u+2,66,9,23,'#83786e');r(u+2,94,9,14,'#382f32')
+   }
+   for(let i=0;i<6;i++){
+    const u=13+i*27;
+    if(key==='glow'){if(i%3)r(u,92,14,13,'#ffce87a8');continue}
+    r(u-1,90,17,18,'#4d4242');r(u,91,15,15,'#272733');r(u+1,92,13,13,'#48535c');
+    r(u+2,93,2,11,'#788186');r(u+7,92,1,14,'#26232e');r(u,96,15,1,'#282934');r(u-1,106,17,1,cap)
+   }
   }
   pack[key]=dst
  }

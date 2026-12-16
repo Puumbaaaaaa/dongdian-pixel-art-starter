@@ -95,10 +95,10 @@ export const BUILDING_INSTANCES = [
   },
 
   ...[false,true].map(east=>{
-    const x=east?1177:704,side=east?'east':'west';
-    return {id:'neepu-stone-'+side,spriteKey:'stone_wing_'+side,name: '石头楼群·'+(east?'东':'西')+'配楼',x,y:914,sortY:1236,
-       colliders:[{x:x+(east?28:10),y:988,w:225,h:246},{x:x+(east?14:235),y:1038,w:14,h:46}],
-       porchLights:[{x:x+(east?14:249),y:1058,r:68}]}
+    const x=east?1199:736,side=east?'east':'west';
+    return {id:'neepu-stone-'+side,spriteKey:'stone_wing_'+side,name: '石头楼群·'+(east?'东':'西')+'配楼',x,y:947,sortY:1203,
+       colliders:[{x:x+(east?28:10),y:1010,w:171,h:191},{x:x+(east?14:181),y:1038,w:14,h:46}],
+       porchLights:[{x:x+(east?14:195),y:1058,r:68}]}
   }),
   {
     "id": "neepu-teach2",
@@ -154,29 +154,6 @@ export const BUILDING_INSTANCES = [
         "x": 1118,
         "y": 290,
         "r": 64
-      }
-    ]
-  },
-  {
-    "id": "xin_pavilion",
-    "spriteKey": "xin_pavilion",
-    "name": "芯园·八角水榭亭",
-    "x": 1792,
-    "y": 784,
-    "sortY": 878,
-    "colliders": [
-      {
-        "x": 1812,
-        "y": 850,
-        "w": 56,
-        "h": 28
-      }
-    ],
-    "porchLights": [
-      {
-        "x": 1840,
-        "y": 858,
-        "r": 92
       }
     ]
   },

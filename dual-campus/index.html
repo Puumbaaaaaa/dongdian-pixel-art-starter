@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>东电谷 · 双校区漫游</title><link rel="icon" href="data:,">
+<title>东电谷 · 校园漫步</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#50301f;--light:#fff2c8;--line:#9f5829;--edge:#442b24;--gold:#edaf60}
@@ -125,28 +125,151 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
  .zoom{order:2}#hide{order:3}
 }
 @media(max-width:340px){.tools{max-width:180px;gap:1px}.tools button{width:40px}}
-</style></head>
+#walk{right:18px;top:82px;gap:6px;padding:5px 8px;background:#251e25e6;color:#ffedc4;border:1px solid #ffe7b875;border-radius:5px;box-shadow:0 2px 0 #291e2859;font-size:13px}
+#walk button{padding:3px;min-height:26px}#walk button:hover{color:#ffbc62}
+#walk svg{width:18px;height:18px}
+#walk input{cursor:pointer;width:115px;accent-color:#ffcb68;margin:0}
+#walk [hidden]{display:none}#sequence{display:flex;align-items:center;gap:6px;padding-right:6px;border-right:1px solid #ffe6c75c}
+#phase{letter-spacing:1px;color:#ffd288;min-width:3.4em}
+#album{width:min(94vw,600px);color:#49291e;max-height:90dvh}
+#album .sheet{background:#fff1cc;padding:14px}
+#album img{display:block;image-rendering:pixelated;width:100%;max-height:42vh;object-fit:contain;background:#2f292a}
+#album #proof[hidden]{display:none}
+#album .caption{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+#album a{color:#853919}#album #saveCard{color:#11645d}#album .caption{gap:5px;flex-wrap:wrap}
+#prints{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#prints button{display:grid;gap:6px;padding:6px;justify-content:stretch;font-size:13px}
+#prints small{font-weight:400}
+#prints div{aspect-ratio:16/9;display:grid;place-items:center;background:#e8ca96 center/cover;image-rendering:pixelated;font-size:20px;color:#96512d}
+#album p{font-size:13px;margin:10px 0}
+@media(max-width:840px),(max-height:520px){#walk{top:60px;right:8px;font-size:12px;gap:4px;padding:2px 5px}#walk input{width:74px}#walk button{min-height:31px}#walk svg{width:16px;height:16px}}
+@media(max-width:480px){#walk{max-width:96vw}#walk input{width:58px}#walk button{gap:3px}.location svg{display:none}.location .paper{max-width:calc(100vw - 245px)}#hud-zone{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#prints button{padding:3px;font-size:11px}#album .sheet{padding:7px}}
+#lake-note[hidden],#pond-win[hidden]{display:none}
+#lake-note{position:fixed;top:23%;left:50%;transform:translateX(-50%);padding:9px 14px;font-size:14px;color:#ffedc5;background:#34222bf2;border-radius:4px;max-width:90vw;width:max-content;pointer-events:none}
+body.clear #lake-note,body.fishing-net #lake-note,body.fishing-net .hud,body.fishing-net #stick{display:none!important}
+#pond{box-sizing:border-box;margin:0;position:fixed;inset:0;max-width:none;max-height:none;width:100vw;height:100dvh;border:none;box-shadow:none;background:transparent;padding:0;overflow:hidden;touch-action:none;cursor:crosshair;color:#ffeac3}
+#pond::backdrop{background:transparent}
+#net-score,#net-msg,#pond-win,#net-leave{position:absolute;line-height:1.5;padding:8px 14px;background:#25232bf0;border:2px solid #ffda95;box-shadow:0 0 0 2px #462934,0 4px 0 #23152364;border-radius:5px}
+#net-score,#net-msg,#pond-win{left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center}
+#net-score,#net-msg{pointer-events:none}
+#net-score{top:18px;display:flex;gap:14px;align-items:center;font-size:16px;letter-spacing:1px}
+#tally{color:#ffdb77;font:700 16px monospace}
+#pips{display:flex;gap:5px}#pips i{display:block;width:12px;height:15px;background:#5f5760;border:2px solid #96817b;box-shadow:0 1px #1c1b2d}
+#pips .lit{background:#60ddbb;border-color:#c9ffcc;box-shadow:inset 0 -3px #198880}
+#net-msg{bottom:20px;font-size:14px;font-weight:500}
+#net-leave{top:18px;right:18px;background:#78442f;min-width:54px}
+#pond-win{bottom:16px;display:flex;align-items:center;gap:12px}
+#pond-win button{padding:6px 10px;background:#ffc563;color:#542b20;border-radius:3px}
+#pond-win button:last-child{background:#b8edd0}
+#pond:has(#pond-win:not([hidden])) #net-msg{display:none}
+@media(max-width:840px),(max-height:520px){
+ #net-score,#net-leave{top:10px;font-size:13px;padding:7px;gap:6px}
+ #net-msg{font-size:12px;bottom:9px;padding:5px 9px}
+ #net-leave{right:10px}
+ #pond-win{font-size:12px;padding:6px;bottom:9px;gap:7px;flex-wrap:wrap;justify-content:center}
+}
+@media(max-width:535px){#net-score{left:10px;transform:none}#pips i{width:9px;height:12px}#lake-note{top:21%;font-size:12px}}
+@media(max-height:430px){#pond-win{bottom:5px}#net-score,#net-leave{top:6px;padding:4px 8px}#lake-note{top:32%}}
+</style><link rel="stylesheet" href="./valley.css">
+<link rel="stylesheet" href="./dorm.css"></head>
 <body><canvas id="game-canvas" aria-label="东电谷双校区正交漫游"></canvas>
+<div id="lake-note" role="status" hidden></div>
+<dialog id="pond" aria-label="芯园净湖">
+<div id="net-score"><span>芯园净湖</span><div id="pips"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="tally">0 / 6</span></div>
+<button id="net-leave" title="结束抛网，保留进度">收网</button>
+<div id="net-msg" role="status"></div>
+<div id="pond-win" hidden><strong>水清了，鱼也回来了</strong><button id="pond-seat">去湖边坐坐</button><button id="pond-stay">留在岸边</button></div>
+</dialog>
 <div id="stick" class="hud" role="group" aria-label="拖动行走，推到底奔跑"><i></i></div>
-<div class="hud frame location"><div class="paper"><svg viewBox="0 0 20 20"><path fill="#603528" d="M9 1h1v5H9zM6 5h7v2h4v2h2v2h-2v6h2v2H1v-2h2v-6H1V9h2V7h3z"/><path fill="#c7472b" d="M10 1h5v3h-5z"/><path fill="#657479" d="M4 8h12v1h2v1H2V9h2z"/><path fill="#d6a564" d="M4 11h12v6H4z"/><path fill="#f7d88b" d="M7 8h1V7h4v1h1v9H7z"/><path fill="#553126" d="M5 12h1v3H5zm9 0h1v3h-1zm-5 1h2v4H9zm0-4h2v2H9z"/></svg>
-<div><small>东电谷 · 西区</small><div id="hud-zone">载入中</div></div></div></div>
-<nav class="hud frame" aria-label="时段与天气">
-<button data-mode="day" aria-label="午后"><svg viewBox="0 0 16 16"><path fill="#ffb627" stroke="#924728" d="M6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/><path stroke="#ffcf37" stroke-width="2" d="M8 0v3m0 10v3M0 8h3m10 0h3M2 2l2 2m8 8 2 2m0-12-2 2m-8 8-2 2"/></svg><span>午后</span></button>
+<aside class="hud location" aria-label="校园名片">
+ <button id="look" aria-label="更换人物"><canvas id="self"></canvas></button>
+ <button id="pass-button" class="who" aria-label="打开个人名片" title="查看或修改个人名片"><strong id="traveler">东电旅人</strong><i aria-hidden="true">›</i>
+ <span id="student-line"></span></button>
+</aside>
+<button class="hud" id="sky-toggle" aria-label="时间与调光" aria-expanded="false" aria-controls="light-panel" title="调节时间与天气">
+ <i id="sky"></i><time id="clock">17:09</time><span id="sky-text">阵雨</span><small>调光</small><i class="caret"></i>
+</button>
+<button class="hud" id="map" aria-label="打开校园地图" title="校园地图 · M">
+ <canvas id="radar" width="136" height="86"></canvas><span id="north">N</span>
+ <span class="mapline"><i></i><span id="hud-zone">载入中</span></span>
+</button>
+<button id="date-tab" class="hud" aria-label="校园日历" aria-expanded="false" aria-controls="month-panel" title="打开校园日历">
+ <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffeac0" d="M1 3h14v12H1z"/><path fill="#e78970" d="M1 3h14v4H1z"/><path fill="#ffeac0" d="M4 1h2v4H4zm6 0h2v4h-2z"/><path fill="#8a4246" d="M4 9h2v2H4zm3 0h2v2H7zm3 0h2v2h-2zm-6 3h2v1H4zm3 0h2v1H7z"/></svg>
+ <span class="weekday"><span id="date-label"></span><small id="dow"></small></span><span class="term"><b id="season"></b><span id="day-count"></span></span><i class="caret"></i>
+</button>
+<div role="status" id="campus-hint" class="hud" hidden></div>
+<section id="month-panel" class="hud fly" hidden aria-label="校园月历">
+ <div class="cap"><strong id="month-title">校园日历</strong><button data-dismiss aria-label="关闭日历">×</button></div>
+ <div id="month-banner"><canvas id="season-art" width="156" height="28" aria-hidden="true"></canvas><strong id="month-mood"></strong></div>
+ <div id="month-grid" aria-label="本月日期"></div>
+ <p id="daily-line"></p>
+ <div class="flow-row"><button class="time-flow"></button><button id="next-day">过一天 ▸</button></div>
+ <small id="save-warning" hidden>本次进度仅在当前页面保留</small>
+</section>
+<section id="light-panel" class="hud fly" hidden aria-label="光影与天气">
+ <div class="cap"><strong>时光与天气</strong><button data-dismiss aria-label="关闭调光">×</button></div>
+ <div class="flow-row"><output id="daytime" for="hours"></output><button class="time-flow"></button></div>
+ <input id="hours" aria-label="一天中的时间" type="range" min="0" max="1439" step="1" value="1029">
+ <div class="ticks"><span>凌晨</span><span>清晨</span><span>正午</span><span>傍晚</span><span>深夜</span></div>
+ <nav class="modes" aria-label="时段与天气">
+<button data-mode="day" aria-label="白天"><svg viewBox="0 0 16 16"><path fill="#ffb627" stroke="#924728" d="M6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/><path stroke="#ffcf37" stroke-width="2" d="M8 0v3m0 10v3M0 8h3m10 0h3M2 2l2 2m8 8 2 2m0-12-2 2m-8 8-2 2"/></svg><span>白天</span></button>
+<button data-mode="rain" title="持续下雨" aria-label="阵雨"><svg viewBox="0 0 16 16"><path fill="#72a0b2" stroke="#385671" d="M2 9V5h2V3h2V2h5v2h2v1h2v4z"/><path stroke="#32aad3" stroke-width="2" d="M5 11l-2 4m6-4-2 4m6-4-2 4"/></svg><span>阵雨</span></button>
+<button data-mode="after" title="重播雨后夕阳" aria-label="雨后"><svg viewBox="0 0 16 16"><path fill="#ffc65c" stroke="#c0532b" d="M5 7V4h2V2h5v2h2v5H5z"/><path fill="#ffe3a5" stroke="#995433" d="M1 11V8h2V6h4v2h3v3z"/><path stroke="#68b8c1" stroke-width="2" d="M4 13l-1 2m5-2-1 2"/><path stroke="#ffae35" d="M11 12h5m-5 2h3"/></svg><span>雨后</span></button>
 <button data-mode="dusk" aria-label="黄昏"><svg viewBox="0 0 16 16"><path fill="#ed7340" stroke="#9b4932" d="M3 10V7h1V5h2V4h4v1h2v2h1v3z"/><path stroke="#ae5350" d="M0 11h16M2 13h12m-9 2h6"/><path stroke="#f09037" d="M8 0v3m-7 0 2 2m12-2-2 2"/></svg><span>黄昏</span></button>
 <button data-mode="night" aria-label="夜晚"><svg viewBox="0 0 16 16"><path stroke="#433456" fill="#7067a1" d="M9 1H6v1H4v2H2v3H1v3h1v2h2v2h6v-1h2v-2h2V9h-4V8H8V6H7V3h2z"/><path fill="#e79724" d="M12 1h1v2h2v1h-2v2h-1V4h-2V3h2z"/></svg><span>夜晚</span></button>
 <button data-mode="snow" aria-label="大雪"><svg viewBox="0 0 16 16"><path fill="none" stroke="#528eb3" stroke-width="2" d="M8 0v16M1 4l14 8M1 12l14-8M5 2l3 3 3-3m0 12-3-3-3 3"/></svg><span>大雪</span></button>
 </nav>
-<div class="hud frame tools">
-<button id="games" aria-label="小游戏" title="校园小游戏"><svg viewBox="0 0 20 18"><path fill="#703e32" d="M3 3h14v2h2v11h-5v-3H6v3H1V5h2z"/><path fill="#e49a50" d="M4 5h12v2h1v6h-2v-2H5v2H3V7h1z"/><path fill="#61342a" d="M5 6h2v2h2v2H7v2H5v-2H3V8h2z"/><path fill="#ad2c29" d="M11 8h2v2h-2zM14 6h2v2h-2z"/></svg><span>小游戏</span></button>
-<button id="sound" aria-label="音乐"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3l9-2v10h-1v1h-3v-1H9V9h1V8h2V5L7 6v7H6v1H3v-1H2v-2h1v-1h2z"/><path class="slash" d="M1 1l14 14" stroke="#c84628" stroke-width="2"/></svg></button>
-<button id="map"><svg viewBox="0 0 16 16"><path stroke="#743f2d" fill="#b8c276" d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2z"/><path stroke="#53849b" stroke-width="2" d="M2 7h5v2h7"/><path stroke="#93552a" d="M6 1v12m4-10v12"/></svg>地图</button>
-<button id="look" aria-label="更换人物"><canvas id="self"></canvas>换人</button><div class="zoom"><button id="btn-zoom-out" aria-label="缩小">−</button><span id="hud-zoom-val"></span><button id="btn-zoom-in" aria-label="放大">+</button></div>
-<button id="btn-grid" aria-label="对齐网格" title="对齐网格"><svg viewBox="0 0 16 16"><path stroke="currentColor" fill="none" d="M2 2h12v12H2zM6 2v12m4-12v12M2 6h12M2 10h12"/></svg></button>
-<button id="hide" aria-label="隐藏或显示界面" title="隐藏界面 H"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2" d="M1 8l4-4h6l4 4-4 4H5z"/><path fill="currentColor" d="M6 6h4v4H6z"/></svg></button>
+<div id="walk" >
+ <div id="sequence"><button id="freeze" title="暂停或继续天气变化" aria-label="暂停天气">Ⅱ</button><span id="phase">檐下雨</span><input id="moment" type="range" min="0" max="22" step=".1" value="0" aria-label="雨后时间"><button id="gold" title="跳到夕阳">夕照</button></div>
 </div>
-<div class="hud tip"><span><kbd>WASD</kbd> 行走</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>M</kbd> 地图</span><span>点击地面移动</span></div>
 
-<button class="hud frame" hidden id="nearby"></button>
+
+ <small id="clock-note"></small>
+</section>
+<dialog id="pass" aria-label="个人名片">
+ <form id="pass-form">
+  <div class="cap"><strong>东电谷　·　校园名片</strong><button id="pass-close" type="button" aria-label="关闭名片">×</button></div>
+  <div class="pass-body">
+   <div class="portrait"><canvas width="78" height="106" id="pass-face"></canvas><button type="button" id="restyle">更换形象</button></div>
+   <div class="student">
+    <label>昵称<input type="text" id="display-name" maxlength="16" autocomplete="off" spellcheck="false" required placeholder="给角色起个昵称"></label>
+    <label>年级<select id="year"><option>大一</option><option>大二</option><option>大三</option><option>大四</option><option>研究生</option><option>校友</option></select></label>
+    <label>学院<select id="college"><option value="">跟随角色</option></select></label>
+   </div>
+  </div>
+  <div id="pass-foot"><button type="button" id="pass-home">回寝室</button><span id="pass-status"></span><button type="submit">保存名片</button></div>
+ </form>
+</dialog>
+<div id="super" class="hud">
+ <div id="events">
+  <button  hidden id="nearby"></button>
+  <button hidden id="again" title="重新开始净湖">再玩</button>
+ </div>
+ <div class="dock">
+  <button id="lake-action" title="校园散步 · F"><span id="lake-label">去芯园</span><kbd>F</kbd></button>
+  <button id="drawer" title="展开菜单 · Esc" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 18 16" aria-hidden="true"><path fill="currentColor" d="M1 1h16v2H1zm0 6h16v2H1zm0 6h16v2H1z"/></svg>菜单</button>
+ </div>
+</div>
+<aside class="hud" id="tools" hidden aria-label="校园菜单">
+ <header><span id="campus">东电谷 · 老校区</span><button id="fold" aria-label="收起菜单">×</button></header>
+ <div class="row main"> <button id="shoot" title="拍照 P"><svg viewBox="0 0 18 16"><path fill="currentColor" fill-rule="evenodd" d="M1 4h4V2h7v2h5v10H1zM6 7v4h6V7z"/></svg>拍照</button> <button id="journal" title="打开相册"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M1 3h12v1H2v10h12v1H1zm3-2h11v11H4zm1 1v8l3-4 2 2 2-3 2 3V2z" fill-rule="evenodd"/></svg>相册</button><button id="games" aria-label="小游戏" title="校园小游戏"><svg viewBox="0 0 20 18"><path fill="#703e32" d="M3 3h14v2h2v11h-5v-3H6v3H1V5h2z"/><path fill="#e49a50" d="M4 5h12v2h1v6h-2v-2H5v2H3V7h1z"/><path fill="#61342a" d="M5 6h2v2h2v2H7v2H5v-2H3V8h2z"/><path fill="#ad2c29" d="M11 8h2v2h-2zM14 6h2v2h-2z"/></svg><span>小游戏</span></button></div>
+  <button id="go-dorm"><svg viewBox="0 0 18 16" aria-hidden="true"><path fill="currentColor" d="M1 2h2v7h13v-3h1v9h-2v-3H3v3H1zM4 5h4v3H4zm5-1h6v4H9z"/></svg>回寝室<span>325　暖木　›</span></button>
+ <button id="open-light">时间与天气<span>调光　›</span></button>
+ <button id="walk-short" hidden>去芯园</button>
+<details id="preferences">
+  <summary>声音与操作<span>设置</span></summary>
+  <label class="pref-line">音量<input id="loudness" type="range" min="0" max="100" value="90" aria-label="游戏音量"><output id="loudness-text">90%</output></label>
+  <div class="pref-line">步速<div id="pace"><button data-pace="0.7">慢走</button><button data-pace="1">正常</button><button data-pace="1.2">快走</button></div></div>
+   <div class="row settings"><button id="sound" aria-label="音乐"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3l9-2v10h-1v1h-3v-1H9V9h1V8h2V5L7 6v7H6v1H3v-1H2v-2h1v-1h2z"/><path class="slash" d="M1 1l14 14" stroke="#c84628" stroke-width="2"/></svg></button><div class="zoom"><button id="btn-zoom-out" aria-label="缩小">−</button><span id="hud-zoom-val"></span><button id="btn-zoom-in" aria-label="放大">+</button></div><button id="btn-grid" aria-label="对齐网格" title="对齐网格"><svg viewBox="0 0 16 16"><path stroke="currentColor" fill="none" d="M2 2h12v12H2zM6 2v12m4-12v12M2 6h12M2 10h12"/></svg></button><button id="hide" aria-label="隐藏或显示界面" title="隐藏界面 H"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2" d="M1 8l4-4h6l4 4-4 4H5z"/><path fill="currentColor" d="M6 6h4v4H6z"/></svg></button></div>
+
+ </details>
+ <div class="keyhelp">WASD 行走　Shift 奔跑　M 地图　F 芯园　P 拍照</div>
+</aside>
+<button id="restore" hidden aria-label="恢复界面"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2" d="M1 8l4-4h6l4 4-4 4H5z"/><path fill="currentColor" d="M6 6h4v4H6z"/></svg></button>
+<dialog id="album" aria-label="东电谷相册">
+<header class="paper"><span>雨后散步 · 摄影手记</span><button id="closeAlbum" aria-label="关闭相册">×</button></header>
+<div class="sheet"><div id="proof" hidden><img id="print" alt="刚拍的校园风景"><div class="caption"><span id="caption"></span><a id="saveCard" hidden download="东电谷-净湖明信片.png">保存明信片 ↓</a><a id="savePhoto">保存原图 ↓</a></div></div>
+<div id="prints"></div><p id="albumNote"></p></div></dialog>
 <dialog id="club" aria-labelledby="clubtitle">
 <header class="paper"><span id="clubtitle">课间十分钟</span><button hidden id="return-trip">返回原处</button><button id="leave" aria-label="回到校园">×</button></header>
 <div id="choices">
@@ -167,4 +290,40 @@ dialog{max-height:96dvh;overflow:auto;width:min(96vw,1280px)}
 <dialog id="closet"><header class="paper">选择人物<small id="chosen"></small><button id="exit" aria-label="关闭人物">×</button></header>
 <div class="tabs"><button data-sex="female">女生 · 50</button><button data-sex="male">男生 · 50</button></div>
 <div id="people" class="paper"></div></dialog>
+<dialog id="dorm" aria-labelledby="d-title" data-art="./assets/timber.png">
+ <div class="d-layout">
+  <div class="d-plate" id="d-title">
+   <svg width="32" height="24" viewBox="0 0 24 18" aria-hidden="true"><path fill="#ad6036" d="M1 5h2V3h6v2h2v2h12v5h-2v2h-3v-2h-2v2h-3v-3h-2v2H9v2H3v-2H1Z"/><path fill="#f9b955" d="M1 4h2V2h6v2h2v2h12v4h-2v2h-3V9h-2v3h-3V9h-2v2H9v2H3v-2H1Z"/><path fill="#fff1b6" d="M3 2h6v2H3zM1 4h2v4H1zm10 2h12v1H11Z"/><path fill="#421e26" d="M4 5h4v5H4z"/></svg>
+   <strong>325</strong><span>暖木六人寝</span>
+  </div>
+  <div class="d-room"><canvas id="d-canvas" tabindex="0" width="936" height="910" aria-label="暖木六人寝，可点选家具或用方向键移动，E 互动"></canvas></div>
+  <div class="d-student d-panel">
+   <div class="d-who"><canvas id="d-face" width="24" height="34" aria-hidden="true"></canvas><div><strong id="d-name"></strong><span id="d-level"></span></div></div>
+   <div class="d-meters">
+    <div class="d-line"><span>精力</span><b id="d-energy"></b></div><div class="d-bar"><i id="d-energy-bar"></i></div>
+    <div class="d-line"><span>经验</span><b id="d-xp"></b></div><div class="d-bar"><i id="d-xp-bar"></i></div>
+   </div>
+   <div class="d-gold"><i></i><span id="d-money"></span></div>
+  </div>
+  <div class="d-clock d-panel"><div><span id="d-date"></span><b id="d-time"></b></div><span id="d-weather"></span></div>
+  <button id="d-out" aria-label="出门，回到校园"><svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 1h9v3H8V3H3v10h5v-1h2v3H1zm10 3h2v2h2v4h-2v2h-2V9H5V7h6z"/></svg>出门</button>
+  <div id="d-pad" aria-label="移动摇杆"><i></i></div>
+  <div class="d-dock">
+   <div id="d-guide" class="d-panel"><span>点选房间里的家具</span><small>也可以走近后按 E 互动</small></div>
+   <div class="d-buttons"><button id="tr-crew">室友</button><button id="d-spots"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1h10v6H3zM1 6h2v3h10V6h2v7h-2v2h-2v-2H5v2H3v-2H1z"/></svg>家具</button><button id="d-log"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 1h12v14H2zm3 2v10h7V3zm1 2h5v1H6zm0 3h4v1H6z"/></svg>手记</button></div>
+   <button id="d-use" class="d-primary">互动</button>
+  </div>
+  <div id="d-toast" role="status" hidden></div>
+  <section id="d-act" class="d-panel" aria-label="家具互动" hidden>
+   <div class="d-line"><strong id="d-furniture"></strong><button id="d-skip" aria-label="取消互动">×</button></div>
+   <p id="d-effect"></p><button class="d-primary" id="d-do"></button><button id="d-night">睡到明早 07:00</button>
+  </section>
+ </div>
+ <div id="d-shade" hidden><section class="d-panel"><div class="d-line"><strong id="d-heading"></strong><button id="d-dismiss" aria-label="收起列表">×</button></div><div id="d-list"></div></section></div>
+ <div id="d-sleep" hidden></div>
+</dialog>
+<dialog id="tr-panel" aria-labelledby="tr-title">
+ <section><div class="tr-head"><strong id="tr-title"></strong><button id="tr-back" aria-label="收起">×</button></div>
+ <div id="tr-body"></div></section>
+</dialog>
 <script type="module" src="./src/game.js"></script></body></html>

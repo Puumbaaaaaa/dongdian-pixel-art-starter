@@ -1,3 +1,6 @@
+import {paintLink} from './link-art.js';
+import {gardenFloor} from './garden-art.js';
+import {gardenParts} from './garden-plan.js';
 import {cols,rows,grid,DX,DY,fields,ponds,ornaments,crossings,barriers,inside,hash,WORLD_W,WORLD_H} from './world.js';
 import {gateStreets} from './gates.js';
 const stripe='#fff1cc';
@@ -89,8 +92,6 @@ function details(c,snow,l,t,w,h){
    }else if(type==='stairs'){
      for(let i=0;i<10;i++){r(x+i*16,y,16,b,'#d6c9b3');r(x+i*16,y,2,b,'#94887f');r(x+i*16+2,y,2,b,stripe)}
      for(const j of [0,b])r(x,y+j,a,8,'#8e7d65')
-   }else if(type==='circle'){
-     for(const [radius,col] of [[65,'#d5bfa5'],[57,'#507640'],[29,'#cfb693'],[20,'#397584']]){c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fillStyle=col;c.fill()}
    }else if(type==='flowers'){
      r(x+4,y+6,a,b,'#39293847');r(x,y,a,b,'#524137');
      r(x+1,y+1,a-2,b-3,snow?'#edf6fb':'#f8deae');r(x+4,y+4,a-8,b-9,snow?'#acbccb':'#385336');
@@ -148,7 +149,9 @@ function details(c,snow,l,t,w,h){
      for(let j=0;j<Math.max(a,b);j+=27){let u=x+(a>b?j:0),v=y+(b>a?j:0);r(u,v-18,4,20,'#394655');r(u,v-18,2,17,'#a7b3ae')}
    }
  }
+ paintLink(c,snow,visible,hash);
  gateStreets(c,snow,visible);
+ gardenFloor(c,snow,gardenParts,visible);
  for(const p of ponds){
    const {x,y,rx,ry}=p;if(!visible(x-rx-10,y-ry-10,rx*2+20,ry*2+20))continue;
    for(const [i,k] of [ [9,'#827864'],[7,'#d3c19c'],[3,'#365853'],[0,'#5dada1'],[-8,'#387f81'],[-18,'#25636f'],[-34,'#1c515e'] ]){

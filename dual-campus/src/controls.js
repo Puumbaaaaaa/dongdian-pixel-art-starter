@@ -36,7 +36,7 @@ export function controls(state){
    let vy=Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('arrowup'));
    if(document.querySelector('dialog[open]')){cancel();vx=vy=0}
    else if(pointer!==null){vx=analogX;vy=analogY}
-   const run=fast||k.has('shift'),dist=(run?235:118)*dt;
+   const run=fast||k.has('shift'),dist=(run?235:118*(state.pace??1))*dt;
    const x=p.x,y=p.y,len=Math.hypot(vx,vy);
    if(len){
      p.target=null;pending=null;route.length=0;

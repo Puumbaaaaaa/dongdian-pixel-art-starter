@@ -1,19 +1,27 @@
+import {boothArt,watchmen} from './gatehouse.js';
+import {gardenArt,gardenGlints,xinShore} from './garden-art.js';
+import {xiRise,xiView,behindXi} from './garden-plan.js';
+import {interfaceLayer,blossoms} from './valley.js';
 // 云上东电 v2 · 双校区正交漫游，原始渲染器来自 dongdian-pixel-art-starter 1f0adfa
 import {TILE_PX,DEFAULT_ZOOM,computeZoom} from './coords.js';
 import {WORLD_COLS,WORLD_ROWS,TENNIS_COURT_RECT,BASKETBALL_COURT_RECT,buildWestCoreGrid} from './core.js';
-import {DX,DY,WORLD_W,WORLD_H,BUILDING_INSTANCES,LANDMARKS,BRIDGE_INSTANCE,TREE_PLACEMENTS,PROP_PLACEMENTS,isOnBridgeDeck,isWalkable,getZoneIdAt,getZoneLabelAt,regions,regionAt} from './world.js';
+import {DX,DY,WORLD_W,WORLD_H,BUILDING_INSTANCES,LANDMARKS,TREE_PLACEMENTS,PROP_PLACEMENTS,isWalkable,getZoneIdAt,getZoneLabelAt,regions,regionAt} from './world.js';
 import {TREES} from './catalog.js';
 import {terrain} from './landscape.js';
 import {gateArt} from './gates.js';
 import {fences} from './fences.js';
+import {garden} from './pond.js';
+import {weather,umbrella} from './weather.js';
+import {photoWalk} from './photo.js';
 import {music} from './music.js';
 import {controls} from './controls.js';
 import {campusLife} from './campus-life.js';
 import {activities} from './activities.js';
-import {architecture,enlargeWing,extension} from './architecture.js';
+import {architecture,stoneWing,extension} from './architecture.js';
 import {localLake as lakeSdf} from './water.js';
 import {academic,teachingHalls,enrich} from './scenery.js';
 import {visiblePassages,floorView,drawGallery,doorways} from './passages.js';
+import {mountDorm} from './dorm.js';
 import {setupMap,avatars} from './overview.js';
 import {buildTileSet,buildStreetProps} from './tiles_props.js';
 
@@ -50,7 +58,7 @@ async function loadFourLayerBuilding(prefix) {
 function precomputeLakeAnimationCells() {
   const foamCells = [];
   const glintCells = [];
-  for (let y = 216; y < 622; y += 2) {
+  for (let y = 216; y < 402; y += 2) {
     for (let x = 1156; x < 1550; x += 2) {
       const d = lakeSdf(x, y);
       if (d < -0.6 && d > -2.8) {
@@ -220,29 +228,23 @@ async function boot() {
   const lightCanvas = document.createElement('canvas');
   const lightCtx = lightCanvas.getContext('2d');
 
-  // Load all 8 bespoke 4-layer landmark buildings + bridge + 4 campus tree species
+  // 原有四层贴图与程序像素建筑共用遮挡、积雪和夜间光照。
   const [
     b144Pack,
     wingWestPack,
     wingEastPack,
     teach2Pack,
-    pavilionPack,
     teach1Pack,
     libraryPack,
     computerPack,
-    bridgeSummer,
-    bridgeWinter,
   ] = await Promise.all([
     loadFourLayerBuilding('B144_stone_main'),
     loadFourLayerBuilding('stone_wing_west'),
     loadFourLayerBuilding('stone_wing_east'),
     loadFourLayerBuilding('teach2_main'),
-    loadFourLayerBuilding('xin_pavilion'),
     loadFourLayerBuilding('teach1_main'),
     loadFourLayerBuilding('west_library'),
     loadFourLayerBuilding('computer_bldg'),
-    loadImage('./assets/sprites/xin_bridge.png'),
-    loadImage('./assets/sprites/xin_bridge_winter.png'),
   ]);
 
   const buildingPacks = {
@@ -250,15 +252,13 @@ async function boot() {
     stone_wing_west: wingWestPack,
     stone_wing_east: wingEastPack,
     teach2_main: teach2Pack,
-    xin_pavilion: pavilionPack,
     teach1_main: teach1Pack,
     west_library: libraryPack,
     computer_bldg: computerPack,
     chemistry: academic('chemistry'),
     'sports-center':academic('sports-center'),
   };
-  const bridgeImages = { summer: bridgeSummer, winter: bridgeWinter };
-  enlargeWing(wingWestPack,false);enlargeWing(wingEastPack,true);
+  stoneWing(wingWestPack,false);stoneWing(wingEastPack,true);
   const treeImages={summer:{},winter:{}},treeMetaResp=TREES;
   await Promise.all(Object.entries(TREES).map(async ([k,t])=>{
     const [a,b]=await Promise.all([loadImage('./assets/sprites/'+t.file),loadImage('./assets/sprites/winter_'+t.file)]);
@@ -266,7 +266,7 @@ async function boot() {
   }));
   for(const b of BUILDING_INSTANCES){
     if(buildingPacks[b.spriteKey])continue;
-    const pack=buildingPacks[b.spriteKey]=b.posts?drawGallery(b):b.style==='gate'?gateArt(b):b.source?extension(b,buildingPacks[b.source]):architecture(b);
+    const pack=buildingPacks[b.spriteKey]=b.art==='gatehouse'?boothArt(b):b.art?gardenArt(b):b.posts?drawGallery(b):b.style==='gate'?gateArt(b):b.source?extension(b,buildingPacks[b.source]):architecture(b);
     if(b.openings)doorways(b,pack)
   }
   teachingHalls(teach1Pack,teach2Pack);
@@ -284,7 +284,7 @@ async function boot() {
   const propSets = { summer: buildStreetProps(false), winter: buildStreetProps(true) };
   const playerSprites = avatars();
   const animateCampus=campusLife();
-  const {cue,ambience}=music();
+  const {cue,ambience,splash}=music();
   const { foamCells, glintCells } = precomputeLakeAnimationCells();
 
   // Pre-bake static West Core terrain layer (summer & winter) at 1x1 pixel craft
@@ -332,8 +332,8 @@ async function boot() {
     enrich(gctx,grid,isWinter,hash);
     gctx.save();
     gctx.translate(304,464);
-    // Pre-bake Sea of Stars organic multi-lobe Xin Garden emerald lake at 1x1 pixel resolution!
-    for (let y = 212; y < 626; y++) {
+    // 岸线和倒影预绘到芯园北湖，亭园地面由 gardenFloor 绘制。
+    for (let y = 212; y < 402; y++) {
       for (let x = 1152; x < 1554; x++) {
         const d = lakeSdf(x, y);
         if (d > 10) continue;
@@ -365,7 +365,7 @@ async function boot() {
     if (!isWinter) {
       const submerged = [
         [1246, 314, 12, 7], [1428, 286, 11, 6], [1310, 260, 10, 6],
-        [1258, 526, 13, 7], [1438, 540, 11, 6], [1334, 480, 10, 6],
+
       ];
       for (const [sx, sy, rw, rh] of submerged) {
         gctx.fillStyle = 'rgba(20, 68, 74, 0.55)';
@@ -387,16 +387,17 @@ async function boot() {
       }
     }
 
+    xinShore(gctx,isWinter,lakeSdf);
     gctx.restore();
     return gc;
   }
 
   const groundLayers = { summer: bakeGround(false), winter: bakeGround(true) };
 
-  const initialLm = LANDMARKS['teach3'];
+  const initialLm = LANDMARKS['stone-plaza'];
   const state = {
-    mode: 'day',
-    zoom: innerWidth>=1040||innerWidth<650||innerHeight<480 ? 1 : DEFAULT_ZOOM,
+    mode: 'after',
+    zoom: innerWidth>=850&&innerHeight>=680 ? DEFAULT_ZOOM : 1,
     showGrid: false,
     activeLandmark: initialLm.id,
     player: {
@@ -411,6 +412,15 @@ async function boot() {
     keys: new Set(),
   };
 
+  const wx=weather(state,buildingPacks);
+  state.weather=wx;
+  const control=controls(state);
+  const trip=garden(state,canvas,cue,splash,control,jumpToLandmark,resize);
+  const photos=photoWalk(state,canvas,jumpToLandmark,cue);
+  function setWeather(m){
+    if(!['day','dusk','night','snow','rain','after'].includes(m))return;
+    state.mode=m;wx.elapsed=0;wx.paused=false;syncHud()
+  }
   function jumpToLandmark(id) {
     const lm = LANDMARKS[id];
     if (!lm) return;
@@ -421,6 +431,7 @@ async function boot() {
     state.player.dir = 'down';
     state.cam.x = lm.spawn.x;
     state.cam.y = lm.spawn.y + lm.camOffsetY;
+    trip.resetPosition();
     syncHud();
   }
 
@@ -428,12 +439,7 @@ async function boot() {
     state,
 
     landmarks: LANDMARKS,
-    setMode(m) {
-      if (['day', 'dusk', 'night', 'snow'].includes(m)) {
-        state.mode = m;
-        syncHud();
-      }
-    },
+    setMode:setWeather,
     setZoom(z) {
       state.zoom = computeZoom(z, null);
       resize();
@@ -444,7 +450,9 @@ async function boot() {
   };
 
   const surface=terrain(tileSets,groundLayers);
-  setupMap(state,surface,buildingPacks,bridgeImages,treeImages,treeMetaResp,propSets,jumpToLandmark);
+  const miniAtlas=setupMap(state,surface,buildingPacks,treeImages,treeMetaResp,propSets,jumpToLandmark);
+  const dorm=mountDorm(state,control,cue);
+  const ui=interfaceLayer(state,miniAtlas,control);
   const updateActivity=activities(state,playerSprites,cue,jumpToLandmark);
   const motes = Array.from({ length: 1700 }, (_, i) => {
     const h = hash(i * 23, 911);
@@ -467,7 +475,7 @@ async function boot() {
   let viewH = 300;
 
   function resize() {
-    const z = state.zoom;
+    const z = trip.zoom();
     viewW = Math.max(1, Math.ceil(window.innerWidth / z));
     viewH = Math.max(1, Math.ceil(window.innerHeight / z));
     canvas.width = viewW;
@@ -484,6 +492,7 @@ async function boot() {
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if(document.querySelector('dialog[open]')||e.target.tagName==='INPUT')return;
     if(k==='shift')state.keys.add(k);
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
       state.keys.add(k);
@@ -498,7 +507,7 @@ async function boot() {
     }
   });
   window.addEventListener('keyup', (e) => state.keys.delete(e.key.toLowerCase()));
-  const control=controls(state);
+
 
   canvas.addEventListener('pointerdown', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -506,6 +515,7 @@ async function boot() {
     const ly = (e.clientY - rect.top) / state.zoom;
     const wx = state.cam.x - viewW / 2 + lx;
     const wy = state.cam.y - viewH / 2 + ly;
+    if(trip.click(wx,wy))return;
     control.click({
       x: Math.max(16, Math.min(WORLD_W - 16, wx)),
       y: Math.max(16, Math.min(WORLD_H - 16, wy)),
@@ -537,8 +547,7 @@ async function boot() {
 
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.mode = btn.dataset.mode;
-      syncHud();
+      setWeather(btn.dataset.mode);
     });
   });
 
@@ -556,12 +565,11 @@ async function boot() {
   });
   syncHud();
 
-  document.querySelector('#hide').onclick=()=>document.body.classList.toggle('clear');
-  window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h')document.body.classList.toggle('clear')});
+
   const LOTUS_PADS = [
     [1258, 308, true], [1292, 336, false], [1348, 286, true], [1406, 324, false], [1448, 298, true],
-    [1248, 514, false], [1288, 542, true], [1344, 502, false], [1396, 548, true], [1442, 516, false],
-    [1472, 488, true], [1316, 468, false],
+
+
   ];
   const SHORE_REEDS = [
     [1218, 284], [1224, 292], [1474, 272], [1482, 278],
@@ -570,7 +578,7 @@ async function boot() {
 
   // Zero-SDF 60fps animated lake surface using precomputed shoreline foam & glint lists!
   function drawAnimatedLake(tSec, isWinter, camX0, camY0) {
-    if (camX0 + viewW < 1150 || camX0 > 1560 || camY0 + viewH < 210 || camY0 > 630) return;
+    if (camX0 + viewW < 1150 || camX0 > 1560 || camY0 + viewH < 210 || camY0 > 402) return;
 
     const frame = Math.floor(tSec * 3.5) % 5;
     const drift = frame <= 2 ? frame : 4 - frame;
@@ -643,6 +651,7 @@ async function boot() {
     const frameSeconds = Math.max(0, (now - lastNow) / 1000);
     const dt = Math.min(0.05, frameSeconds);
     lastNow = now;
+    if(dorm.frame(dt,now/1000))return;
     const tSec = now / 1000;
     const isWinter = state.mode === 'snow';
 
@@ -650,6 +659,8 @@ async function boot() {
     if(updateActivity(Math.min(.15,frameSeconds)))return;
     const prevY=state.player.y;
     const distance=control.update(dt);
+    trip.step(dt);
+    dorm.checkDoors();
 
     for(const [x,y,notes] of [[4528,3394,[523,659,784]],[8614,3380,[392,523,659]]]){
       if(Math.abs(state.player.x-x)<170&&prevY>=y&&state.player.y<y)cue(notes)
@@ -664,17 +675,25 @@ async function boot() {
     const passage=visible.findLast(p=>state.player.x>=p.x&&state.player.x<p.x+p.w&&
       state.player.y>=p.top&&state.player.y<p.y+p.h);
     state.passage=passage?.name??null;
-    ambience(distance,state.mode,curZoneId,state.passage,state.player.running);
+
     const curZoneLabel = state.passage||LANDMARKS[curZoneId].label;
     if (zoneEl && zoneEl.textContent !== curZoneLabel) {
       zoneEl.textContent = curZoneLabel;
-      document.querySelector('.location small').textContent='东电谷 · '+(curZoneId==='outer-street'?'校外':regions[regionAt(state.player.x)][4]);
+      document.querySelector('#campus').textContent='东电谷 · '+(curZoneId==='outer-street'?'校外':regions[regionAt(state.player.x)][4]);
     }
 
     // Smooth camera follow using current district's architectural framing offset
-    const camOffsetY = Math.max(-viewH*.24,LANDMARKS[curZoneId]?.camOffsetY ?? -48);
-    const desiredCamX = state.player.x;
-    const desiredCamY = state.player.y + camOffsetY;
+    const feature=curZoneId==='stone-plaza'&&['rain','after'].includes(state.mode);
+    // 跨越横路时，取景从南岸平滑过渡到亭园内，不在路心突然回拉。
+    const gardenFrame = curZoneId==='ting'||curZoneId==='xin-garden';
+    const offset = gardenFrame ? -16-70*Math.max(0,Math.min(1,(state.player.y-1884)/212)) : LANDMARKS[curZoneId]?.camOffsetY ?? -48;
+    // 从连接路两端走过来时，镜头随距离逐渐移到花园中央。
+    const focus=curZoneId==='link'? -39-37*Math.max(0,1-Math.abs(state.player.x-LANDMARKS.link.spawn.x)/260):offset;
+    const camOffsetY = feature ? -Math.min(viewH*.32,Math.max(65,324-viewH/2)) : Math.max(-viewH*.24,focus);
+    const framing=trip.camera();
+    const desiredCamX = framing?.x??state.player.x;
+    const desiredCamY = framing?.y??(state.player.y+camOffsetY);
+    if(!state.framed){state.cam.y=desiredCamY;state.framed=true}
     state.cam.x += (desiredCamX - state.cam.x) * Math.min(1, dt * 8);
     state.cam.y += (desiredCamY - state.cam.y) * Math.min(1, dt * 8);
     state.cam.x = Math.max(viewW / 2, Math.min(WORLD_W - viewW / 2, state.cam.x));
@@ -685,22 +704,19 @@ async function boot() {
     const camX0 = Math.round(state.cam.x - viewW / 2);
     const camY0 = Math.round(state.cam.y - viewH / 2);
 
-    // 2. Render Ground Layer + Animated Xin Garden Multi-Lobe Lake
+    wx.update(Math.min(.15,frameSeconds),distance,camX0,camY0,viewW,viewH);
+    ambience(distance,state.mode,curZoneId,state.passage,state.player.running,wx);
+    photos.update();ui(tSec);
+    // 2. Render Ground Layer + Animated Xin Garden Lake
     ctx.fillStyle = isWinter ? '#b6c9d8' : '#3a5746';
     ctx.fillRect(0, 0, viewW, viewH);
     surface.paint(ctx,camX0,camY0,viewW,viewH,isWinter);
     drawAnimatedLake(tSec, isWinter, camX0-DX-304, camY0-DY-464);
 
-    // Arched Granite Stone Bridge sits cleanly above water & beneath walking avatar
-    const brX = BRIDGE_INSTANCE.x - camX0;
-    const brY = BRIDGE_INSTANCE.y - camY0;
-    if (brX < viewW + 120 && brX + BRIDGE_INSTANCE.w > -120 && brY < viewH + 80 && brY + BRIDGE_INSTANCE.h > -80) {
-      ctx.fillStyle = 'rgba(18, 42, 58, 0.34)';
-      ctx.fillRect(brX + 8, brY + 52, 96, 8);
-      ctx.drawImage(isWinter ? bridgeImages.winter : bridgeImages.summer, brX, brY);
-    }
-
-    if (state.showGrid) {
+    trip.lake(ctx,camX0,camY0);
+    gardenGlints(ctx,camX0,camY0,tSec,isWinter);
+    if(wx.active)wx.ground(ctx);
+    if (state.showGrid&&!state.photo) {
       ctx.strokeStyle = 'rgba(255, 240, 175, 0.25)';
       ctx.lineWidth = 1;
       const gx0 = Math.max(0, Math.floor(camX0 / TILE_PX) * TILE_PX);
@@ -717,21 +733,32 @@ async function boot() {
       }
     }
 
-    control.draw(ctx,camX0,camY0,tSec);
+    if(!state.photo)control.draw(ctx,camX0,camY0,tSec);
 
+    const gardenView=xiView(state.player);
+    function retreat(b){
+      if(!gardenView||!behindXi(b))return 0;
+      return Math.round((2146-b.y)*gardenView)
+    }
     // 3. Independent Cast Shadow Layer
     for (const b of BUILDING_INSTANCES) {
       const pack = buildingPacks[b.spriteKey];
       const sx = b.x - camX0;
       const sy = b.y - camY0;
       if (sx > viewW + 40 || sy > viewH + 40 || sx + pack.shadow.width < -40 || sy + pack.shadow.height < -40) continue;
-      ctx.drawImage(pack.shadow, sx, sy);
+      const cut=retreat(b);
+      if(cut)ctx.drawImage(pack.shadow,0,cut,pack.shadow.width,pack.shadow.height-cut,sx,sy+cut,pack.shadow.width,pack.shadow.height-cut);
+      else ctx.drawImage(pack.shadow, sx, sy);
     }
     ctx.fillStyle = 'rgba(26, 36, 74, 0.34)';
     for (const tr of TREE_PLACEMENTS) {
       const sx = Math.round(tr.x - camX0);
       const sy = Math.round(tr.y - camY0);
-      if (sx < -36 || sy < -20 || sx > viewW + 36 || sy > viewH + 20) continue;
+      if (sx < -220 || sy < -85 || sx > viewW + 48 || sy > viewH + 20) continue;
+      if(wx.sun){
+        const m=treeMetaResp[tr.kind];
+        wx.shadow(ctx,treeImages.summer[tr.kind],m.ax,m.ay,sx,sy,true)
+      }
       ctx.beginPath();
       ctx.ellipse(sx + 6, sy + 2, 22, 9, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -746,6 +773,7 @@ async function boot() {
       return visible.some(l=>x>=l.x&&x<l.x+l.w&&y>=l.top&&y<l.y+l.h) ? inside : drawables;
     }
     animateCampus(layerAt,ctx,state,dt,tSec,camX0,camY0,viewW,viewH);
+    watchmen(layerAt,ctx,state,tSec,camX0,camY0,viewW,viewH);
 
     for (const b of BUILDING_INSTANCES) {
       const pack = buildingPacks[b.spriteKey];
@@ -756,9 +784,21 @@ async function boot() {
       drawables.push({
         sortY: b.sortY,
         draw() {
-          ctx.drawImage(img,sx,sy);
+          const cut=retreat(b);
+          if(cut){ctx.save();ctx.beginPath();ctx.rect(sx,sy+cut,img.width,img.height);ctx.clip()}
           const u=Math.round(state.player.x-b.x),v=Math.round(state.player.y-b.y-15);
-          if(state.player.y<b.sortY&&u>=0&&v>=0&&u<img.width&&v<img.height&&opacity.get(b.spriteKey)[v*img.width+u]>170)covered=true;
+          const occludes=state.player.y<b.sortY&&u>=0&&v>=cut&&u<img.width&&v<img.height&&opacity.get(b.spriteKey)[v*img.width+u]>170;
+          const fade=b.art&&b.art!=='rail'&&occludes;
+          if(fade){ctx.save();ctx.globalAlpha=.28}
+          ctx.drawImage(img,sx,sy);
+          if(fade)ctx.restore();
+          if(wx.active&&!fade)wx.facade(ctx,b,pack,sx,sy);
+          if(cut){
+            ctx.restore();
+            ctx.fillStyle=isWinter?'#e3eff8':'#cbbfa8';ctx.fillRect(sx+4,sy+cut,img.width-8,2);
+            ctx.fillStyle='#514d56';ctx.fillRect(sx+4,sy+cut+2,img.width-8,2)
+          }
+          if(occludes&&!b.art)covered=true;
         },
       });
     }
@@ -776,7 +816,8 @@ async function boot() {
         sortY: tr.y,
         draw() {
           if(Math.abs(state.player.x-tr.x)<25&&state.player.y<tr.y&&state.player.y>tr.y-meta.ay)ctx.globalAlpha=.23;
-          ctx.drawImage(img, sx + swayX, sy);
+          if(wx.active)wx.foliage(ctx,img,sx,sy,tr);
+          else ctx.drawImage(img, sx + swayX, sy);
           ctx.globalAlpha=1;
         },
       });
@@ -786,6 +827,7 @@ async function boot() {
     for (const pr of PROP_PLACEMENTS) {
       const pArt = curProps[pr.kind];
       if (!pArt) continue;
+      if(wx.sun&&pr.light&&Math.abs(pr.x-state.cam.x)<viewW/2+110&&Math.abs(pr.y-state.cam.y)<viewH/2+60)wx.shadow(ctx,pArt.canvas,pArt.ax,pArt.ay,pr.x-camX0,pr.y-camY0);
       const sx = Math.round(pr.x - pArt.ax - camX0);
       const sy = Math.round(pr.y - pArt.ay - camY0);
       if (sx > viewW + 32 || sy > viewH + 32 || sx + pArt.canvas.width < -32 || sy + pArt.canvas.height < -32) continue;
@@ -797,21 +839,22 @@ async function boot() {
       });
     }
 
-    let bridgeLift = 0;
-    if (isOnBridgeDeck(state.player.x, state.player.y)) {
-      const u = (state.player.x - (BRIDGE_INSTANCE.x + 56)) / 52;
-      if (Math.abs(u) < 1) bridgeLift = Math.round(8.5 * (1 - u * u));
-    }
+    blossoms(ctx,camX0,camY0,wx);
+    trip.layer(ctx,layerAt,camX0,camY0);
+    const bridgeLift = xiRise(state.player.x,state.player.y);
     layerAt(state.player.x,state.player.y).push({
       sortY: state.player.y,
       draw() {
+        if(trip.sitting(ctx,playerSprites,camX0,camY0))return;
         const frames = playerSprites[state.player.dir];
         const fIdx = state.player.moving ? (Math.floor(state.player.walkPhase) & 3) : 0;
         const x=Math.round(state.player.x-camX0),y=Math.round(state.player.y-bridgeLift-camY0);
         const lift=state.player.running&&(fIdx&1)?2:0;
+        if(wx.sun&&!passage)wx.shadow(ctx,frames[fIdx],12,30,x,y);
         ctx.drawImage(frames[fIdx],x-12,y-30-lift);
-        if(!document.body.classList.contains('clear')){
-          const sy=y-38-lift;
+        if(wx.canopy&&!passage&&!state.lake.playing)umbrella(ctx,x,y-lift,wx.canopy);
+        if(!state.lake.playing&&!state.photo&&!document.body.classList.contains('clear')){
+          const sy=y-(wx.canopy&&!passage?49:38)-lift;
           ctx.fillStyle='#482e2b';ctx.fillRect(x-5,sy,11,4);ctx.fillRect(x-3,sy+4,7,2);ctx.fillRect(x-1,sy+6,3,2);
           ctx.fillStyle='#ffdf70';ctx.fillRect(x-4,sy+1,9,2);ctx.fillRect(x-2,sy+3,5,2);ctx.fillRect(x,sy+5,1,1)
         }
@@ -821,7 +864,7 @@ async function boot() {
     drawables.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawables) item.draw();
     for(const lane of visible)floorView(ctx,lane,camX0,camY0,visible);
-    if(visible.length&&state.player.target){
+    if(!state.photo&&visible.length&&state.player.target){
       ctx.save();ctx.beginPath();
       for(const l of visible)ctx.rect(l.x-camX0,l.top-camY0,l.w,l.y+l.h-l.top);
       ctx.clip();control.draw(ctx,camX0,camY0,tSec);ctx.restore()
@@ -829,15 +872,16 @@ async function boot() {
     inside.sort((a,b)=>a.sortY-b.sortY);
     for(const item of inside)item.draw();
     state.covered=covered&&!passage;
-    if(state.covered){
+    if(state.covered&&!state.photo){
       const x=Math.round(state.player.x-camX0),y=Math.round(state.player.y-camY0);
       ctx.fillStyle='#332132';ctx.fillRect(x-6,y-10,13,5);ctx.fillRect(x-4,y-5,9,3);ctx.fillRect(x-2,y-2,5,2);
       ctx.fillStyle='#ffe69a';ctx.fillRect(x-4,y-9,9,3);ctx.fillRect(x-2,y-6,5,2);ctx.fillRect(x,y-4,1,2)
     }
 
-    control.feedback(ctx,camX0,camY0);
+    if(!state.photo)control.feedback(ctx,camX0,camY0);
     // 5. Atmosphere & Eastward Filmic Lighting Layer
-    if (state.mode === 'day') {
+    if(wx.active)wx.sky(ctx,visible);
+    else if (state.mode === 'day') {
       // Explicit source-over reset prevents state leak after switching back from dusk/night!
       lightCtx.globalCompositeOperation = 'source-over';
       lightCtx.clearRect(0, 0, viewW, viewH);
@@ -933,7 +977,7 @@ async function boot() {
         const sx = b.x - camX0;
         const sy = b.y - camY0;
         if (sx > viewW + 40 || sy > viewH + 40 || sx + pack.glow.width < -40 || sy + pack.glow.height < -40) continue;
-        ctx.drawImage(pack.glow, sx, sy);
+        if(!retreat(b))ctx.drawImage(pack.glow, sx, sy);
       }
 
       for (const pr of PROP_PLACEMENTS) {
@@ -991,6 +1035,8 @@ async function boot() {
         ctx.fillRect(sx, sy, f.size, f.size);
       }
     }
+    trip.top(ctx,camX0,camY0,dt);
+    if(state.photo)photos.capture();
   }
 
   requestAnimationFrame(frame);

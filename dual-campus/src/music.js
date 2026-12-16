@@ -2,7 +2,7 @@
 export function music(){
   const key='dongdiangu_audio_muted_v1',button=document.getElementById('sound');
   let ctx,masterFilter,volume,timer,barIdx=0,muted=false,started=false;
-  let noise,steps=0,nextBird=0,quiet=false;
+  let rainGain,lastRain=-1,noise,steps=0,nextBird=0,quiet=false;
   try{muted=localStorage.getItem(key)==='1'}catch{}
   // Soft felt-piano / celesta pluck with gentle attack & natural tail
   function playWarmTone(freq, dur, vol = 0.06, delay = 0) {
@@ -70,6 +70,11 @@ export function music(){
   }
 
 
+  const levelSlider=document.getElementById('loudness');
+  const master=()=>Number(levelSlider.value)/100;
+  levelSlider.addEventListener('input',()=>{
+    if(started&&ctx)volume.gain.setTargetAtTime(master(),ctx.currentTime,.02);
+  });
   function sync(){
     button.dataset.state=muted?'off':started?'playing':'ready';
     button.title=muted||!started?'播放旧版东电谷音乐':'音乐静音';
@@ -89,13 +94,20 @@ export function music(){
         masterFilter=ctx.createBiquadFilter();masterFilter.type='lowpass';
         masterFilter.frequency.value=1350;masterFilter.Q.value=.7;
         volume=ctx.createGain();masterFilter.connect(volume);volume.connect(ctx.destination)
+        const hiss=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
+        const data=hiss.getChannelData(0);
+        for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+        const rain=ctx.createBufferSource(),band=ctx.createBiquadFilter();
+        rain.buffer=hiss;rain.loop=true;band.type='lowpass';band.frequency.value=3900;
+        rainGain=ctx.createGain();rainGain.gain.value=0;
+        rain.connect(band);band.connect(rainGain);rainGain.connect(volume);rain.start();
         noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.12),ctx.sampleRate);
         const samples=noise.getChannelData(0);
         for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
       }
       await ctx.resume();
       if(muted||document.hidden||started)return;
-      volume.gain.setTargetAtTime(.9,ctx.currentTime,.02);
+      volume.gain.setTargetAtTime(master(),ctx.currentTime,.02);
       started=true;sync();playWaltzBar();timer=setInterval(playWaltzBar,1560)
     }catch{stop();button.title='当前浏览器无法播放音乐'}
   }
@@ -111,10 +123,19 @@ export function music(){
   function cue(notes){
     if(started)notes.forEach((v,i)=>playWarmTone(v,.39,.042,.095*i))
   }
-  function ambience(distance,mode,zone,passage,running){
+  function ambience(distance,mode,zone,passage,running,wx){
     quiet=mode==='night'||mode==='snow';
     if(!started||muted)return;
     const now=ctx.currentTime;
+    const level=wx.rain*(passage?.017:.073);
+    if(level!==lastRain){rainGain.gain.setTargetAtTime(level,now,.11);lastRain=level}
+    if(wx.step){
+      const drop=ctx.createBufferSource(),band=ctx.createBiquadFilter(),gain=ctx.createGain();
+      drop.buffer=noise;band.type='bandpass';band.Q.value=1.2;
+      band.frequency.setValueAtTime(1100,now);band.frequency.exponentialRampToValueAtTime(5200,now+.105);
+      gain.gain.setValueAtTime(running?.21:.15,now);gain.gain.exponentialRampToValueAtTime(.001,now+.115);
+      drop.connect(band);band.connect(gain);gain.connect(volume);drop.start()
+    }
     steps+=distance;
     const step=running?36:28;
     if(steps>=step){
@@ -125,7 +146,7 @@ export function music(){
       g.gain.setValueAtTime(running?.049:.032,now);g.gain.exponentialRampToValueAtTime(.0001,now+.095);
       src.connect(bp);bp.connect(g);g.connect(volume);src.start()
     }
-    if(now<nextBird||passage||mode==='snow')return;
+    if(wx.rain>.3||now<nextBird||passage||mode==='snow')return;
     const pond=['xin-garden','xiyuan','triangle','ting','suyuan'].includes(zone);
     nextBird=now+(pond?3:8)+Math.random()*5;
     const pitch=(mode==='night'?3250:1900)+Math.random()*400;
@@ -139,5 +160,17 @@ export function music(){
       o.connect(g);g.connect(volume);o.start(t);o.stop(t+.13)
     }
   }
-  return {cue,ambience}
+  function splash(){
+    if(!started||muted)return;
+    const t=ctx.currentTime;
+    for(let i=0;i<4;i++){
+      const src=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter(),a=t+.043*i;
+      src.buffer=noise;src.playbackRate.value=.58+i*.27;
+      filter.type='bandpass';filter.frequency.setValueAtTime(720+i*560,a);
+      filter.frequency.exponentialRampToValueAtTime(4800,a+.13);
+      g.gain.setValueAtTime(.09/(1+.45*i),a);g.gain.exponentialRampToValueAtTime(.001,a+.18);
+      src.connect(filter);filter.connect(g);g.connect(volume);src.start(a)
+    }
+  }
+  return {cue,ambience,splash}
 }

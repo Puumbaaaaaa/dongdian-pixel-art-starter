@@ -5,6 +5,7 @@ import {NAMES} from './src/catalog.js';
 import {visiblePassages} from './src/passages.js';
 import {findRoute,followRoute} from './src/navigation.js';
 import {lanes,groups} from './src/campus-life.js';
+import {lane} from './src/link-plan.js';
 for(const [x,y,d] of lanes)for(let i=0;i<=Math.abs(d);i++)
  assert(isWalkable(x+(d>0?i:0),y+(d<0?i:0)),'行人穿墙 '+x+','+y);
 for(const [x,y] of groups)assert(isWalkable(x,y)&&isWalkable(x+25,y),'聊天点 '+x+','+y);
@@ -95,9 +96,15 @@ assert.equal(visiblePassages({x:9000,y:1570}).length,0);
 lineCheck(9072,2726,1,0,120);
 for(const [x,y] of [[9201,2726],[9132,1840],[9000,1910],[3652,2180],[2960,1948]])assert(!isWalkable(x,y),'穿墙 '+x+','+y);
 assert(isWalkable(9132,1710),'三教 B、C 座之间是地面');
-lineCheck(6260,2148,1,0,428);
-lineCheck(6688,2148,0,1,358);
-lineCheck(6688,2506,1,0,504);
+lineCheck(6260,2148,1,0,143);
+lineCheck(7046,2508,1,0,162);
+for(const side of [-1,1]){
+ const path=lane(side);
+ for(let d=0;d<=path.length;d++){
+   const p=path.at(d);
+   assert(isWalkable(p.x,p.y),'环路行人受阻 '+p.x+','+p.y)
+ }
+}
 lineCheck(2100,2236,1,0,322);
 lineCheck(2422,2236,0,-1,652);
 lineCheck(2422,1584,1,0,260);

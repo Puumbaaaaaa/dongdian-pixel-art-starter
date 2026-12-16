@@ -3,18 +3,16 @@ import {localLake} from './water.js';
 export const WORLD_COLS=156,WORLD_ROWS=128,WORLD_W=2496,WORLD_H=2048;
 export const TENNIS_COURT_RECT={x:96,y:704,w:144,h:240},BASKETBALL_COURT_RECT={x:288,y:704,w:224,h:240};
 export const lakeSdf=(x,y)=>localLake(x-304,y-464);
-export const BRIDGE_INSTANCE={x:1600,y:848,w:112,h:64};
-export const isOnBridgeDeck=(x,y)=>x>=1588&&x<=1724&&y>=870&&y<=889;
 const points=[
  ['stone-plaza','石头楼',1072,997,-65],['teach2','第二教学楼',1072,376,-90],
- ['xin-garden','芯园',1656,880,-8],['teach1','第一教学楼',1072,1792,-90],
+ ['xin-garden','芯园',1656,860,-16],['teach1','第一教学楼',1072,1792,-90],
  ['library','西区图书馆',2160,950,-90],['computer','计算机楼',1952,1352,-70],
  ['sports','西区球场',264,855,-32],['chem','化学楼',320,1340,-70],
  ['info','信息中心',1760,584,-80]
 ];
 export const LANDMARKS=Object.fromEntries(points.map(([id,label,x,y,camOffsetY])=>[id,{id,label,spawn:{x,y},camOffsetY}]));
 export function getZoneIdAt(x,y){
- if(x>=1460&&x<1920&&y>=650&&y<1100)return 'xin-garden';
+ if(x>=1440&&x<1904&&y>=688&&y<880)return 'xin-garden';
  let d=Infinity,id='';
  for(const [key,,a,b,offset] of points){
   const r=(x-a)**2+(y-b-offset)**2;
@@ -59,9 +57,9 @@ for(const s of [-1,1]){
  for(const y of [1620,1710,1800,1890,1990])tree(X(322),y,y%4?'poplar':'elm');
 }
 prop('noticeboard',820,508);prop('bikerack',1320,510);
-for(const [x,y] of [[1550,862],[1752,862],[1656,1090],[1463,900],[1860,942],[2010,1050],[2240,1050],[1750,1156],[580,982],[258,977],[516,680],[66,680]])prop('streetlamp',x,y);
-for(const [x,y] of [[1494,912],[1800,915],[1572,1082],[1720,1082],[2064,1052],[132,981],[445,981]])prop('bench',x,y);
-for(const [x,y] of [[1484,804],[1500,722],[1794,708],[1860,768],[1462,996],[1532,1074],[1800,1056],[1858,1000],[1432,708],[1410,982]])tree(x,y,'willow');
+for(const [x,y] of [[1604,852],[1700,853],[1655,1085],[1460,973],[1864,1000],[2010,1050],[2240,1050],[1750,1156],[580,982],[258,977],[516,680],[66,680]])prop('streetlamp',x,y);
+for(const [x,y] of [[1488,854],[1893,854],[1548,1082],[1698,1082],[2064,1052],[132,981],[445,981]])prop('bench',x,y);
+for(const [x,y] of [[1484,804],[1500,722],[1794,708],[1860,768],[1856,1002],[1432,708],[1410,982]])tree(x,y,'willow');
 for(let x=44;x<2450;x+=116) {
  if(Math.abs(x-1214)<32||Math.abs(x-930)<32||x<548||x>1720||Math.abs(x-1072)<90||Math.abs(x-624)<90||Math.abs(x-1520)<96||Math.abs(x-1920)<64)continue;
  tree(x,1360,x%8?'elm':'poplar');tree(x,1558,'poplar');
@@ -105,10 +103,11 @@ export function buildWestCoreGrid(){
  for(const y of [36,87]){
    fill(0,y,156,8,3);fill(0,y+1,156,5,4)
  }
- // 芯园沿岸走步道，南北车道在横向干道转弯。
+ // 芯园在北，亭园在南。第 54、55 行为两园之间的连续东西向石砖路。
  fill(92,43,5,25,0);
  fill(90,43,2,26,3);fill(117,43,3,26,3);
- fill(90,54,27,2,3);fill(90,67,30,2,3);
+ fill(92,56,25,11,0);
+ fill(90,54,30,2,3);fill(90,67,30,2,3);
  fill(93,68,3,19,3);
  // 横纵车道交接处保持沥青连续。
  fill(37,0,3,128,4);fill(93,0,3,42,4);fill(93,88,3,40,4);

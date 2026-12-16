@@ -1,3 +1,6 @@
+import {plaza,axis,lamps,booths,inLink,avenueTrees,onBed,paving} from './link-plan.js';
+import {gardenParts,gardenWater,inXinGarden,inTingGarden} from './garden-plan.js';
+export {inXinGarden,inTingGarden};
 import {profiles} from './survey.js';
 import {rect} from './projection.js';
 import * as core from './core.js';
@@ -6,10 +9,9 @@ import {NAMES} from './catalog.js';
 export const WORLD_W=10752,WORLD_H=4096,DX=3456,DY=1024;
 export const regions={living:[0,224,2426,2152,'生活区'],west:[2426,624,4222,3080,'老校区'],east:[6648,0,4104,3704,'新校区']};
 export const regionAt=x=>x<2426?'living':x<6648?'west':'east';
-export const BRIDGE_INSTANCE={...core.BRIDGE_INSTANCE,x:DX+1600,y:DY+848};
-export const isOnBridgeDeck=(x,y)=>core.isOnBridgeDeck(x-DX,y-DY);
 const shift=p=>({...p,x:p.x+DX,y:p.y+DY});
 export const BUILDING_INSTANCES=original.map(b=>({...shift(b),colliders:b.colliders.map(shift),porchLights:b.porchLights.map(shift),sortY:b.sortY+DY}));
+BUILDING_INSTANCES.push(...gardenParts);
 export const PROP_PLACEMENTS=core.PROP_PLACEMENTS.map(shift),TREE_PLACEMENTS=[],LANDMARKS={},surfaces=[],fields=[],ponds=[],ornaments=[],barriers=[],crossings=[];
 export function hash(a,b){let h=Math.imul(a,1597334677)^Math.imul(b,3812015801);h=Math.imul(h^h>>>15,2246822519);return (h^h>>>13)>>>0}
 function point(id,label,x,y,camOffsetY=-65,major=true){LANDMARKS[id]={id,label,spawn:{x,y},camOffsetY,major,region:regionAt(x)}}
@@ -119,8 +121,12 @@ destination(body('mechanical',[3692,1378,320,126],'lab',4,'机械楼'));
 part('transmission','north',[5888,1390,312,82],'industrial',3);
 part('transmission','side',[5888,1472,128,450],'industrial',3);
 destination(body('transmission',[5888,1922,320,90],'industrial',3,'输变电运行试验中心'));
-pool(3590,2086,118,43);pool(3850,2098,108,46);point('xiyuan','犀园',3724,2100,-48);
-for(let x of [3490,3704,3880,3954])tree(x,2044,1);
+point('xiyuan','犀园',3724,2100,-48);
+// 回廊后的乔木隔开球场，南侧两端留出走上拱桥的路。
+for(const [x,v,k] of [[3476,1992,6],[3526,1991,3],[3560,1991,13],[3621,1991,10],[3659,1993,3],[3692,1992,6],[3751,1991,4],[3812,1992,3],[3851,1992,10],[3934,1991,6],[3969,1993,3]])tree(x,v,k);
+for(const x of [3464,3989])tree(x,2024,1);
+tree(3942,2123,6);tree(3870,2125,1);
+for(const p of PROP_PLACEMENTS)if(p.x>=3470&&p.x<=3980&&p.y>=1990&&p.y<2010)p.y=1982;
 field('track',2712,2752,1256,572);
 field('basket',2712,2528,582,202,5,1);field('tennis',3312,2528,648,202,5,1);
 garden('grandstand',2920,3314,836,48);
@@ -160,13 +166,19 @@ for(const [i,name] of [[1,'校医院'],[2,'校医院南楼']]){
  const id='clinic'+i;
  destination(body(id,rect('south-office',i),'clinic',2,name,{owner:'south-office'}),i===1,0,26,name,id)
 }
-road(6272,856,56,2490);road(5808,1308,55,855);road(5808,2112,672,72);
+road(6272,856,56,2490);road(5808,1308,55,855);road(5808,2112,464,72);
 road(5990,2220,34,574);road(5530,2838,672,34);
 ground(5776,892,42,856,3);ground(5336,1326,608,55,3);
-pool(5510,1475,100,49);point('ting','亭园',5530,1548,-31,false);
-road(6400,2112,328,72);road(6640,2112,88,446);road(6640,2472,636,86);
+// 亭园的入口、花木及绕池小径随月洞门一起迁至横路以南。
+for(const [x,y,k] of [[4967,2016,6],[5291,2036,1],[5177,2091,7],[4976,2085,9]])tree(x,y,k);
+lamp(5043,2009);point('ting','亭园',5088,2096,-86);
+// 两条既有校内道路之间，白色步道在花园前分流。
 point('west-east','西区东门',6300,2148,-28);
-garden('circle',6530,2148,75,75);point('link','校区连接路',6530,2148,-16);
+point('link','校区连接路',plaza.x,plaza.y+76,-76);
+for(const p of lamps)lamp(p.x,p.y);
+BUILDING_INSTANCES.push(...booths);
+for(const b of booths)point(b.id,b.name,b.cx,b.cy+84,-68,false);
+for(const {x,y,kind} of avenueTrees(hash))tree(x,y,kind);
 // 东校区北侧。11号楼为两座相向的C，12号楼南侧有连体过厅。
 destination(body('hotel',rect('hotel'),'hotel',3,'东电宾馆'));
 destination(body('sciencepark',[8320,342,446,128],'science',3,'国家大学科技园'),true);
@@ -302,7 +314,7 @@ for(let x=2632;x<10192;x+=80){
  if(Math.abs(x-4528)<365||Math.abs(x-8614)<342)continue;
  if((x-2632)%320===0)lamp(x,3458);else tree(x,3458,[6,4,13,3][hash(x,3458)%4])
 }
-for(const [x,y] of [[8864,1466],[8442,2500],[8438,3164],[10144,2496],[2680,1584],[6302,2146],[5936,2146]])crossings.push({x,y});
+for(const [x,y] of [[8864,1466],[8442,2500],[8438,3164],[10144,2496],[2680,1584],[5936,2146]])crossings.push({x,y});
 
 export const cols=WORLD_W/16,rows=WORLD_H/16,grid=new Uint8Array(cols*rows);
 const west=core.buildWestCoreGrid();
@@ -320,6 +332,10 @@ for(const f of fields)fill(f.x-12,f.y-12,f.w+24,f.h+24,3);
 for(const b of BUILDING_INSTANCES){
  if(b.style&&b.style!=='gate'&&!b.bridge)fill(b.x,b.y+b.h-50,b.w,66,1);
 }
+// 水洼和地图使用这份路面索引，细部石沿由像素级轮廓绘制。
+for(let x=6336;x<7168;x+=16)for(let y=2096;y<2560;y+=16){
+ if(paving(x+8,y+8))grid[(y>>4)*cols+(x>>4)]=1
+}
 const tile=(x,y)=>grid[(y>>4)*cols+(x>>4)];
 // 保留分区的折线边界，狭长连接段只允许从门口穿过。
 export const inside=(x,y)=>x>28&&x<WORLD_W-40&&(
@@ -328,15 +344,14 @@ export const inside=(x,y)=>x>28&&x<WORLD_W-40&&(
  (x>=2192&&x<2392&&y>2200&&y<2276)||
  (x>=2388&&x<2580&&y>1540&&y<2276&&(x<2474||y<1624))||
  (x>=2576&&x<6392&&y>775&&y<3432)||
- (x>=6388&&x<6748&&y>2080&&y<2260)||
- (x>=6630&&x<=6748&&y>2110&&y<2566)||
- (x>=6744&&x<7060&&y>2460&&y<2566)||
+ inLink(x,y)||
  (x>=7056&&x<10218&&y>114&&y<3544&&(x>7240||y>1208))||
  (x>=10212&&x<10608&&y>2120&&y<2490));
 const limits=[[2188,2200,2276],[2578,1540,1624],[6394,2104,2200],[7057,2460,2566]];
 for(const [x,a,b] of limits)for(const [y,h] of [[x===2188?1958:x===2578?776:x===6394?776:1210, a-(x===2188?1958:x===2578?776:x===6394?776:1210)],[b,(x===2188?2312:x===7057?3356:3380)-b]])barriers.push({x:x-4,y,w:8,h,hedge:true});
 export function water(x,y){
- if(core.lakeSdf(x-DX,y-DY)<6&&!isOnBridgeDeck(x,y))return true;
+ if(gardenWater(x,y))return true;
+ if(core.lakeSdf(x-DX,y-DY)<6)return true;
  return ponds.some(p=>Math.abs(x-p.x)<p.rx+6&&((x-p.x)/(p.rx+5))**2+((y-p.y)/(p.ry+4))**2<1)
 }
 // 旧版 v17 开口按底图坐标转正，在 v26 楼脚处分割实体。通道不覆盖树、花坛和柱子的碰撞。
@@ -392,7 +407,7 @@ function add(b){
    const k=i+256*j;if(!map.has(k))map.set(k,[]);map.get(k).push(b)
  }
 }
-for(const b of [...BUILDING_INSTANCES.flatMap(b=>b.colliders),...barriers,...core.BEDS.map(shift),shift({x:1602,y:850,w:108,h:16}),shift({x:1602,y:893,w:108,h:14})])add(b);
+for(const b of [...BUILDING_INSTANCES.flatMap(b=>b.colliders),...barriers,...core.BEDS.map(shift)])add(b);
 for(let i=PROP_PLACEMENTS.length-1;i>=0;i--){
  const p=PROP_PLACEMENTS[i],[a,b,w,h]=p.col;
  if(BUILDING_INSTANCES.some(hall=>hall.colliders.some(q=>p.x+a<q.x+q.w&&p.x+a+w>q.x&&p.y+b<q.y+q.h&&p.y+b+h>q.y))){
@@ -401,7 +416,7 @@ for(let i=PROP_PLACEMENTS.length-1;i>=0;i--){
  add({x:p.x+a,y:p.y+b,w,h})
 }
 export function isWalkable(x,y){
- if(!inside(x,y)||water(x,y))return false;
+ if(!inside(x,y)||onBed(x,y)||water(x,y))return false;
  const near=map.get((x>>6)+(y>>6)*256);
  return !near||!near.some(r=>x+5>r.x&&x-5<r.x+r.w&&y+3>r.y&&y-3<r.y+r.h)
 }
@@ -421,7 +436,7 @@ for(let y=32;y<WORLD_H;y+=58)for(let x=20;x<WORLD_W;x+=55){
  const border=!inside(u,v)||u<45||u>WORLD_W-55;
  if(!border&&h%100>33)continue;
  if(u>DX&&u<DX+2496&&v>DY+580&&v<DY+2048)continue;
- if((u>=2144&&u<2604&&v>=1520&&v<2290)||(u>=6370&&u<7070&&v>=2050&&v<2600))continue;
+ if((u>=2144&&u<2604&&v>=1520&&v<2290)||(u>=6370&&u<7080&&Math.abs(v-axis(u))<325))continue;
  if(tile(u,v)||tile(u+23,v)||tile(u-23,v)||tile(u,v+16)||tile(u,v-14))continue;
  if(u>8390&&u<10070&&v>1380&&v<3320)continue;
  if(u>6910&&u<8390&&v>1420&&v<2430)continue;
@@ -440,6 +455,8 @@ for(const t of TREE_PLACEMENTS){
  if(kept.some(q=>Math.abs(x-q.x)<31&&Math.abs(y-q.y)<28))continue;
  kept.push(t);add({x:x-6,y:y-5,w:12,h:7})
 }
+// 花坛内部已经整体不可走，主树无需重复注册树干碰撞。
+kept.push({x:plaza.x,y:plaza.y-1,kind:3});
 TREE_PLACEMENTS.splice(0,TREE_PLACEMENTS.length,...kept);
 export function getZoneIdAt(x,y){
  if(x>=2576&&x<10218&&y>=(x<6392?3384:3360)){
@@ -447,6 +464,13 @@ export function getZoneIdAt(x,y){
    if(y<3488&&Math.abs(x-8614)<310)return 'east-south';
    return 'outer-street'
  }
+ if(x>=3430&&x<=4020&&y>=1982&&y<2144)return 'xiyuan';
+ if(inLink(x,y)){
+  for(const b of booths)if(Math.abs(x-b.cx)<=55&&y>=b.cy-44&&y<=b.cy+92)return b.id;
+  return 'link'
+ }
+ if(inXinGarden(x,y))return 'xin-garden';
+ if(inTingGarden(x,y))return 'ting';
  let id='stone-plaza',d=Infinity;
  for(const p of pinned){
    if(p.id==='outer-street')continue;

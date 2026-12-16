@@ -1,4 +1,5 @@
-import {LANDMARKS,regions,WORLD_W,WORLD_H,BRIDGE_INSTANCE,BUILDING_INSTANCES,TREE_PLACEMENTS,PROP_PLACEMENTS,regionAt} from './world.js';
+import {behindXi} from './garden-plan.js';
+import {LANDMARKS,regions,WORLD_W,WORLD_H,BUILDING_INSTANCES,TREE_PLACEMENTS,PROP_PLACEMENTS,regionAt} from './world.js';
 import {} from './characters-100.js';
 const $=id=>document.getElementById(id);
 export function avatars(){
@@ -21,6 +22,7 @@ export function avatars(){
   }));
   const portrait=$('self');portrait.width=24;portrait.height=34;
   portrait.getContext('2d').drawImage(frames.down[0],0,0);
+  $('traveler').textContent=saved?.nickname||'东电旅人';
   $('look').title=p.id+'  '+p.title;
   $('look').dataset.character=p.id;
   $('chosen').textContent=p.id+' · '+p.title
@@ -42,14 +44,20 @@ export function avatars(){
  $('exit').onclick=()=>$('closet').close();
  return frames
 }
-export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
+export function setupMap(state,ground,buildings,trees,meta,props,jump){
  const dialog=$('atlas'),canvas=$('overview'),ctx=canvas.getContext('2d'),list=$('places'),wrap=canvas.parentElement;
  const all={all:[0,0,WORLD_W,WORLD_H,'全校'],...regions};
+ // 两张分区图都显示完整圆环，校区边界和地标归属保持原样。
+ all.west=[...regions.west];all.west[2]=7232-all.west[0];
+ all.east=[...regions.east];all.east[0]=6272;all.east[2]=WORLD_W-6272;
  const atlas=document.createElement('canvas');atlas.width=WORLD_W/3;atlas.height=Math.ceil(WORLD_H/3);
  const g=atlas.getContext('2d');g.scale(1/3,1/3);ground.atlas(g);
- g.drawImage(bridge.summer,BRIDGE_INSTANCE.x,BRIDGE_INSTANCE.y);
  const items=[];
  for(const b of BUILDING_INSTANCES){
+  if(behindXi(b)){
+    const img=buildings[b.spriteKey].body,cut=2146-b.y;
+    items.push([b.sortY,img,b.x,2146,cut]);continue
+  }
   g.drawImage(buildings[b.spriteKey].shadow,b.x,b.y);
   items.push([b.sortY,buildings[b.spriteKey].body,b.x,b.y]);
  }
@@ -59,7 +67,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  for(const t of PROP_PLACEMENTS){
   const m=props.summer[t.kind];items.push([t.y,m.canvas,t.x-m.ax,t.y-m.ay])
  }
- items.sort((a,b)=>a[0]-b[0]).forEach(([,img,x,y])=>g.drawImage(img,x,y));
+ items.sort((a,b)=>a[0]-b[0]).forEach(([,img,x,y,cut])=>cut?g.drawImage(img,0,cut,img.width,img.height-cut,x,y,img.width,img.height-cut):g.drawImage(img,x,y));
  let region='all';
  const pts=Object.values(LANDMARKS);
  const names={teach1:'一教',teach2:'二教',teach3:'三教',teach4:'四教',canteen3:'三食堂 大学生活动中心',canteen4:'四食堂',canteen2:'二食堂',library:'西图 老图','east-library':'东图 新图',court:'三合院',kuaikeda:'快递站',arcade:'三教通道', 'student-service':'学生生活指导中心'};
@@ -68,10 +76,12 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
    'west-gallery':'第一教学楼 一教西连廊','east-gallery':'第一教学楼 一教东连廊',
    'west-south':'老校区大门 老校区校门','east-south':'新校区大门 新校区校门',
    'west-field-entry':'西区体育场入口 老校区体育场','east-field-entry':'东区体育场入口 新校区体育场',
-   'xin-garden':'芯园钓鱼 垂钓','west-track':'百米跑 冲刺','east-track':'百米跑 冲刺'
+   'link-watch-west':'西区门卫室 老校区门房 门卫大爷','link-watch-east':'东区门卫室 新校区门房 门卫大爷',
+   link:'新老校区交接处 新老校区交界处 新老校区连接路 圆环 环形广场 中心花园 白色步道 圆形花坛',
+   'xin-garden':'芯园钓鱼 垂钓 大湖 临水厅 净湖',ting:'月洞门 小池 凉亭','west-track':'百米跑 冲刺','east-track':'百米跑 冲刺'
  });
  const digits='零一二三四五六七八九';
- const norm=s=>s.toLowerCase().replace(/\s+/g,'').replace(/宿舍|舍/g,'公寓');
+ const norm=s=>s.toLowerCase().replace(/\s+/g,'').replace(/寝室|宿舍|舍/g,'公寓');
  function matches(p,q){
    const num=Number(p.id.match(/^dorm(\d+)$/)?.[1]);
    const alt=num?(num>=10?'十':'')+(digits[num%10]||'').replace('零','')+'公寓':'';
@@ -100,7 +110,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  window.addEventListener('resize',arrangeLabels);
  function refresh(){
    const [x,y,w,h]=all[region],query=norm($('query').value);
-   const spots=pts.filter(p=>(region==='all'||p.region===region)&&(!query||matches(p,query)));
+   const spots=pts.filter(p=>(region==='all'||p.region===region||p.id==='link'&&region!=='living')&&(!query||matches(p,query)));
    const drawn=[];
    list.replaceChildren();wrap.querySelectorAll('button').forEach(b=>b.remove());
    for(const p of spots){
@@ -138,7 +148,7 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
    }
    wrap.style.setProperty('--ratio',w/h);wrap.dataset.focus=key;
    $('here').style.left=(state.player.x-x)/w*100+'%';$('here').style.top=(state.player.y-y)/h*100+'%';
-   $('here').hidden=key!=='all'&&key!==regionAt(state.player.x);
+   $('here').hidden=key!=='all'&&key!==regionAt(state.player.x)&&!(state.activeLandmark==='link'&&key!=='living');
    $('query').value='';refresh();list.scrollTop=0
  }
  for(const b of document.querySelectorAll('[data-region]'))b.onclick=()=>select(b.dataset.region);
@@ -148,11 +158,12 @@ export function setupMap(state,ground,buildings,bridge,trees,meta,props,jump){
  $('map').onclick=open;$('close').onclick=()=>dialog.close();
  for(const el of [dialog,$('closet')])el.onclick=e=>{if(e.target===el)el.close()};
  window.addEventListener('keydown',e=>{
-   if($('club').open)return;
+   if(document.querySelector('dialog[open]:not(#atlas):not(#closet)'))return;
    if(e.target.tagName==='INPUT'){e.stopImmediatePropagation();return}
    if(e.key.toLowerCase()==='m'&&!e.repeat&&!$('closet').open){
      if(dialog.open)dialog.close();else $('map').click()
    }
    if(dialog.open||$('closet').open)e.stopImmediatePropagation()
  },true)
+ return atlas;
 }

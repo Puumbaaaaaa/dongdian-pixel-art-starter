@@ -1,4 +1,6 @@
-import {isWalkable,isOnBridgeDeck,BRIDGE_INSTANCE,hash} from './world.js';
+import {lane} from './link-plan.js';
+import {umbrella} from './weather.js';
+import {passages,isWalkable,hash} from './world.js';
 
 // 轴向小路使用同一份脚底碰撞。正值水平，负值向南。每次折返前有短暂停留。
 export const lanes=[
@@ -11,7 +13,8 @@ export const lanes=[
  [4450,1980,-274],[4600,1970,-280],[4436,2223,156,'cat'],[4528,2778,-442],
  [4280,1420,484],[4240,2820,566],[4990,1904,230],[5540,1980,174],
  [714,2234,1530,'bike'],[1100,2214,740],[740,1458,44,'cat'],[1586,1870,88],
- [4246,2500,-246],[4798,2500,-253],[4528,3330,-174],[8717,3220,-236]
+ [4246,2500,-246],[4798,2500,-253],[4528,3330,-174],[8717,3220,-236],
+ [4394,1947,262],[4428,2001,178],[4512,1896,-105,'door']
 ];
 export const groups=[
  [9238,2084,'沿着中间的门洞走，就到横廊啦。'],[9480,2068,'下课去三食堂？'],
@@ -19,13 +22,17 @@ export const groups=[
  [4458,2844,'从边上的柱廊能穿过去。'],[9466,2990,'西边台阶上去就是门厅。'],
  [8600,1370,'今天有刚出锅的饺子！'],[9470,1350,'走，去操场跑两圈。'],
  [4448,3442,'进门沿中轴走，就能看到石头楼。'],[8870,2040,'往北走，桥下能通。'],
- [5270,2086,'芯园的小桥上可以钓鱼。']
+ [4916,1958,'穿过月洞门是亭园，路对面能钓鱼。']
 ];
 export function campusLife(){
  const api=window.NeepuCharacters100,frames=new Map();
+ const passers=[-1,1].map((side,i)=>{
+   const route=lane(side);
+   return {route,pos:route.length*(i?.57:.26),dir:side,speed:i?43:49,steps:0}
+ });
  const walkers=lanes.map(([x,y,span,type],i)=>{
    const length=Math.abs(span),pos=length*(.12+(hash(i,38)%75)/100);
-   return {x,y,length,pos,vertical:span<0,dir:i%2?-1:1,wait:0,steps:0,type,
+   return {x,y,length,pos:type==='door'?87:pos,vertical:span<0,dir:type==='door'||i%2?-1:1,wait:0,steps:0,type,
      speed:type==='bike'?119:type==='cat'?23:type==='run'?100:36+hash(i,77)%22}
  });
  function sprite(id,dir,phase){
@@ -68,6 +75,12 @@ export function campusLife(){
  }
  return function animate(layerAt,c,state,dt,time,ox,oy,width,height){
    const p=state.player,night=state.mode==='night';
+   const wx=state.weather;
+   function cover(x,y,id){
+     if(!wx.active||passages.some(l=>x>=l.x&&x<l.x+l.w&&y>=l.top&&y<l.y+l.h))return;
+     const f=state.mode==='rain'?1:Math.min(1,Math.max(0,(7.35+(id%6)*.36-wx.elapsed)*2));
+     if(f)umbrella(c,0,0,f,1+id%3)
+   }
    function place(x,y,draw){
      const u=Math.round(x-ox),v=Math.round(y-oy);
      if(u< -80||u>width+80||v< -10||v>height+75)return;
@@ -78,13 +91,18 @@ export function campusLife(){
      }})
    }
    walkers.forEach((a,i)=>{
-     if(night&&i%3===1)return;
+     if(night&&i%3===1||state.lake.playing&&i===28)return;
+     if(a.type==='door'&&wx.rain>.3){
+       if(a.pos<.1){a.wait=.65;a.dir=1}
+       else {a.dir=-1;a.wait=0}
+     }
      if(a.wait>0)a.wait-=dt;
      else{
-       a.pos+=a.dir*dt*a.speed;a.steps+=dt*a.speed;
+       const delta=dt*a.speed*(a.type?1:1+.36*wx.rain);
+       a.pos+=a.dir*delta;a.steps+=delta;
        if(a.pos>=a.length||a.pos<=0){
          a.pos=Math.max(0,Math.min(a.length,a.pos));a.dir*=-1;
-         a.wait=a.type==='cat'?3:a.type==='bike'?0:.5+i%4*.45
+         a.wait=a.type==='cat'?3:a.type==='bike'?0:.5+i%4*.45+(i===38?wx.rain*4:0)
        }
      }
      const x=a.x+(a.vertical?0:a.pos),y=a.y+(a.vertical?a.pos:0);
@@ -92,8 +110,26 @@ export function campusLife(){
        const frame=a.wait>0?0:Math.floor(a.steps/10)%4;
        if(a.type==='cat')return cat(c,a.dir,time,frame);
        if(a.type==='bike')return cycle(c,i+10,a.dir,a.steps);
-       if(isOnBridgeDeck(x,y))c.translate(0,-Math.round(8.5*(1-((x-BRIDGE_INSTANCE.x-56)/52)**2)));
-       person(c,i*17+3,a.vertical?a.dir>0?'down':'up':a.dir>0?'right':'left',frame)
+       const dir=a.vertical?a.dir>0?'down':'up':a.dir>0?'right':'left';
+       if(wx.sun)wx.shadow(c,sprite(i*17+3,dir,frame),12,30,0,0);
+       person(c,i*17+3,dir,frame);
+       if(a.type!=='door'||a.pos>11)cover(x,y,i)
+     })
+   });
+   // 连接路上的同学分别沿两边绕行，和玩家共用同一处花园。
+   passers.forEach((a,i)=>{
+     if(night&&i)return;
+     const d=dt*a.speed*(1+.24*wx.rain);
+     a.pos+=a.dir*d;a.steps+=d;
+     if(a.pos<0||a.pos>a.route.length){
+       a.pos=Math.min(a.route.length,Math.max(0,a.pos));a.dir*=-1
+     }
+     const {x,y,slope}=a.route.at(a.pos);
+     place(x,y,()=>{
+       const dir=Math.abs(slope)>1?(slope*a.dir>0?'down':'up'):(a.dir>0?'right':'left');
+       const id=28+i*16,frame=Math.floor(a.steps/10)%4;
+       if(wx.sun)wx.shadow(c,sprite(id,dir,frame),12,30,0,0);
+       person(c,id,dir,frame);cover(x,y,id)
      })
    });
    groups.forEach(([x,y,text],i)=>{
@@ -101,11 +137,13 @@ export function campusLife(){
      const near=Math.hypot(p.x-x-12,p.y-y)<69;
      for(let j=0;j<2;j++)place(x+j*25,y,()=>{
        person(c,50+i*9+j*35,j?'left':'right',0);
-       if(j||state.passage||document.body.classList.contains('clear'))return;
+       cover(x+j*25,y,i+j);
+       if(wx.canopy)c.translate(0,-10);
+       if(state.photo||state.lake.playing||j||state.passage||document.body.classList.contains('clear'))return;
        if(near){
          c.font='bold 12px "Microsoft YaHei",sans-serif';c.textAlign='center';
          const lines=[''];
-         for(const ch of text){
+         for(const ch of i===2&&wx.active?(wx.rain>.1?'雨小点儿了再走吧。':'快看，窗子里的晚霞！'):text){
            const last=lines.length-1;
            if(c.measureText(lines[last]+ch).width>width-24)lines.push(ch);
            else lines[last]+=ch

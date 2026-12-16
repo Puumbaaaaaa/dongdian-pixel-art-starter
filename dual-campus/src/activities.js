@@ -1,5 +1,5 @@
 // 场景共用人物画帧。挑战期间暂停校园移动，结束时保留场地坐标。
-import {isOnBridgeDeck,DX,DY} from './world.js';
+import {inXinGarden} from './world.js';
 const $=id=>document.getElementById(id);
 const fishTypes=[['锦鲤','#e9753e',31],['银鲫','#c4e1e4',12],['青鱼','#568c99',24],['金鱼','#ffb23f',7]];
 function painter(c){
@@ -174,7 +174,7 @@ export function activities(state,frames,cue,jump){
  window.addEventListener('keydown',e=>{
    const k=e.key.toLowerCase();
    if(!modal.open){
-     if(local&&k==='e'&&!e.repeat&&!document.querySelector('dialog[open]'))open(local);
+     if(!state.lake?.sitting&&local&&k==='e'&&!e.repeat&&!document.querySelector('dialog[open]'))open(local);
      return
    }
    e.stopImmediatePropagation();
@@ -187,10 +187,11 @@ export function activities(state,frames,cue,jump){
  return dt=>{
    if(!modal.open){
      const {x,y}=state.player;
-     const fishing=isOnBridgeDeck(x,y)||(x>DX+1430&&x<DX+1890&&y>DY+660&&y<DY+1100);
+     const fishing=inXinGarden(x,y);
      const running=(x>7356&&x<8012&&y>1484&&y<2428)||(x>2708&&x<3972&&y>2752&&y<3324);
      const kind=fishing?'fish':running?'run':'';
      if(local!==kind){local=kind;near.hidden=!local;near.textContent=(fishing?'芯园垂钓':'百米冲刺')+(matchMedia('(pointer:coarse)').matches?'':' · E')}
+     near.hidden=!local||state.lake.sitting;
      return false
    }
    if(!game){const pause=!redraw;redraw=false;return pause}
